@@ -139,6 +139,7 @@ table.sum th{font-weight:600;color:var(--muted);font-size:13px;letter-spacing:.0
 .libitem img{width:96px;height:72px;object-fit:cover;border-radius:14px;background:var(--sunk)}
 .libitem .meta{min-width:0;display:flex;flex-direction:column;gap:6px}
 .libitem .meta b{font-weight:600;font-size:17px}
+.plan-mode .foot{display:none}
 .foot{font-size:13px;line-height:1.5;color:var(--muted);text-align:center;max-width:560px;margin:8px auto 0}
 /* 训练计划（"今天练什么"）：大元素、克制的高级感。只作用于 #planView */
 #planView{font-size:17px;max-width:680px;width:100%;margin:0 auto}
@@ -613,7 +614,7 @@ body::before{display:none}
 /* 底部收成一行"设置和工具"（语言也在里面） */
 .setlist>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;min-height:60px;padding:0 18px;font-size:17px;font-weight:600;color:var(--ink)}
 .setlist>summary::-webkit-details-marker{display:none}
-.setlist>summary small{flex:1;text-align:right;font-size:14px;font-weight:500;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.setlist>summary small{flex:1;min-width:0;text-align:right;font-size:14px;font-weight:500;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .setlist>summary::after{content:"";flex:none;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:0 6px 4px;transition:transform .25s}
 .setlist[open]>summary::after{transform:rotate(-135deg);margin-bottom:-4px}
 .setlist>.langrow{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:8px 18px;min-height:60px}
@@ -640,6 +641,15 @@ body::before{display:none}
 .nt-txt{margin:10px 2px 14px;color:var(--muted);font:15px/1.45 var(--f-body);cursor:pointer;white-space:pre-wrap}
 .es-ex .nt-txt{cursor:default;margin:6px 0}
 .stp b.dec{font-size:32px}
+/* 设置和工具精简（12/1） */
+.tlink{display:inline-flex;align-items:center;min-height:44px;padding:0 2px;border:0;background:none;color:var(--accent);font:500 16px var(--f-body);cursor:pointer;width:auto}
+.tlink.danger{color:var(--bad)}
+#planAdmin>.tlink{color:var(--muted);font-size:14px;margin:4px 0 8px}
+.vhead{display:flex;justify-content:space-between;align-items:center;margin:6px 2px 2px;color:var(--muted);font-size:14px}
+.vhead>span:last-child{display:flex;gap:18px}
+.vrow2{display:grid;grid-template-columns:96px 1fr auto;gap:10px;align-items:center;min-height:52px;border-top:1px solid var(--line);font-size:16px}
+.vrow2 .v{color:var(--muted);font-variant-numeric:tabular-nums}
+.vrow2 small{color:var(--muted);font-size:14px}
 </style>
 </head>
 <body>
@@ -665,32 +675,23 @@ body::before{display:none}
     <div id="todayBox"></div>
     <div class="daybar" role="tablist" id="dayTabs" data-rv="days"></div>
     <div id="planBody" style="margin-top:12px"></div>
-    <details class="setlist" id="setBox" data-rv="set"><summary><span data-i18n="set.group">设置和工具</span><small data-i18n="set.groupSum">语言 · 原则 · 计划 · 声音 · Drive</small></summary>
+    <details class="setlist" id="setBox" data-rv="set"><summary><span data-i18n="set.group">设置和工具</span><small></small></summary>
     <!-- 语言开关：文字、语音、AI 点评、计划内容一起切换；记在 localStorage fm.lang。11/27 从顶部收进这里 -->
     <div class="langrow"><span data-i18n="set.lang">语言</span><div class="tabs langpill" role="tablist" aria-label="Language"><button role="tab" id="langZh" lang="zh">中</button><button role="tab" id="langEn" lang="en">EN</button></div></div>
     <details id="principlesBox" class="principles" hidden><summary><span data-i18n="plan.principles">通用原则</span></summary><ul id="principlesList"></ul></details>
     <details id="planAdmin">
-      <summary><span data-i18n="plan.admin">计划和视频</span></summary>
-      <div class="row" style="margin-top:10px">
-        <label class="btn primary" for="planFile" data-i18n="plan.import">导入训练计划</label><input type="file" id="planFile" hidden><!-- 不限文件类型：iPhone 从 Google Drive 选 .json 时，accept 会让文件变灰点不了（11/21）；内容在 change 里检查 -->
-        <label class="btn" for="videoBulk" data-i18n="plan.bulk">一次关联多个视频</label><input type="file" id="videoBulk" accept="video/*" multiple hidden>
-      </div>
-      <p class="note" id="planMeta"></p>
+      <summary><span data-i18n="plan.admin">计划和视频</span><small id="planMeta"></small></summary>
+      <input type="file" id="videoBulk" accept="video/*" multiple hidden><input type="file" id="planFile" hidden><!-- 不限文件类型：iPhone 从 Google Drive 选 .json 时，accept 会让文件变灰点不了（11/21）；内容在 change 里检查 -->
       <div class="status" id="planStatus" hidden></div>
       <div id="videoList" class="lib"></div>
-      <p class="note" data-i18n="plan.adminNote">计划文件在 Google Drive 的 coach 文件夹里（训练计划.json）。视频从相册选，按文件名里的编号自动对上（如 IMG_0688）；对不上的到对应动作下面单独关联。计划和视频都只存在这台手机上。</p>
-    </details>
-    <details id="voicePanel">
-      <summary><span data-i18n="vp.title">声音</span><small id="voiceSum"></small></summary>
-      <div id="voiceBox"></div>
+      <label class="tlink" for="planFile" data-i18n="plan.import">手动导入计划</label>
     </details>
     <details id="driveBox" hidden>
       <summary><span>Google Drive</span><small id="driveSum"></small></summary>
-      <p class="note" id="driveText"></p>
       <button class="bigbtn" id="driveBtn"></button>
       <div class="status" id="driveStatus" hidden></div>
     </details>
-    <button class="srow" id="moreTools"><span data-i18n="more.tools">更多工具：录标准 · 对比 · 标准库</span></button>
+    <button class="srow" id="moreTools"><span data-i18n="more.tools">更多工具</span></button>
     </details>
   </section>
   <div id="restBar" hidden><div><span class="k" data-i18n="rest.label">组间休息</span><b id="restTime">2:00</b></div>
@@ -850,45 +851,16 @@ $('optAi').addEventListener('change',e=>store.set('ai',e.target.checked));
 let voices=[];
 // 每种语言各记一个声音（fm.voice.zh / fm.voice.en）；中文沿用以前存的 fm.voice
 const voiceKey=()=>'voice.'+getLang();
+/* 12/1 用户：语音要，但不用选声音。去掉了"声音"面板和"关闭语音"：自动用这台手机最好的声音（增强版 / 高级版、普通话优先），语速固定 */
+const isHQ=v=>/premium|enhanced|增强|高级/i.test(v.name);
 function loadVoices(){voices=(speechSynthesis.getVoices()||[]).filter(v=>(isEn()?/^en/i:/^zh/i).test(v.lang));const sel=$('voiceSel'),saved=store.get(voiceKey(),isEn()?'':store.get('voice',''));sel.innerHTML='';
-  const off=document.createElement('option');off.value='off';off.textContent=t('voice.off');sel.append(off);
+  const best=voices.slice().sort((a,b)=>(isHQ(b)-isHQ(a))||((b.lang===(isEn()?'en-US':'zh-CN'))-(a.lang===(isEn()?'en-US':'zh-CN'))))[0];
   voices.forEach(v=>{const o=document.createElement('option');o.value=v.name;o.textContent=`${v.name} (${v.lang})`;sel.append(o)});
   if(!voices.length){const o=document.createElement('option');o.value='';o.textContent=t('voice.default');sel.append(o)}
-  sel.value=[...sel.options].some(o=>o.value===saved)?saved:(sel.options[1]?sel.options[1].value:'off');setTimeout(renderVoiceBox,0)}
+  sel.value=[...sel.options].some(o=>o.value===saved)?saved:best?best.name:''}
 if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
-$('voiceSel').addEventListener('change',e=>{store.set(voiceKey(),e.target.value);renderVoiceBox()});
-/* "今天"页底部的"声音"（11/21 用户：想多点选择）：列出这台手机上的中文（或英文）声音，点一下就换并试听；语速三档。
-   iPhone 的 Siri 声音网页用不了；在 设置 → 辅助功能 → 朗读内容 → 声音 里下载"增强版 / 高级版"，重开 App 后一般会出现在列表里 */
-const RATES={slow:0.95,normal:1.08,fast:1.2};
-function voiceRate(){return RATES[store.get('voiceRate','normal')]||1.08}
-const isHQ=v=>/premium|enhanced|增强|高级/i.test(v.name);
-function voiceLabel(v){
-  const region={'zh-CN':'vp.r.cn','zh-TW':'vp.r.tw','zh-HK':'vp.r.hk','en-US':'vp.r.us','en-GB':'vp.r.gb','en-AU':'vp.r.au','en-IE':'vp.r.ie','en-IN':'vp.r.in','en-ZA':'vp.r.za'}[String(v.lang).replace('_','-')];
-  const q=/premium|高级/i.test(v.name)?t('vp.premium'):/enhanced|增强/i.test(v.name)?t('vp.enhanced'):'';
-  const name=v.name.replace(/\s*\((enhanced|premium|增强版|高级版)\)\s*/i,'').replace(/^com\.apple\.\S+\./,'');
-  return {name,sub:[region?t(region):v.lang,q].filter(Boolean).join(' · ')};
-}
-function renderVoiceBox(){
-  const box=$('voiceBox');if(!box)return;
-  const cur=$('voiceSel').value,rate=store.get('voiceRate','normal');
-  const row=(val,name,sub)=>`<button class="vrow" data-voice="${esc(val)}" aria-pressed="${cur===val}"><span><b>${esc(name)}</b><small>${esc(sub)}</small></span><i>${cur===val?ICON.check:''}</i></button>`;
-  const list=voices.slice().sort((a,b)=>(isHQ(b)-isHQ(a))||String(a.lang).localeCompare(b.lang)||a.name.localeCompare(b.name));
-  const rows=list.map(v=>{const l=voiceLabel(v);return row(v.name,l.name,l.sub)}).join('');
-  const cv=voices.find(v=>v.name===cur);$('voiceSum').textContent=[cur==='off'?t('voice.off'):cv?voiceLabel(cv).name:t('voice.default'),t('vp.rate.'+rate)].join(' · ');
-  box.innerHTML=`<p class="note">${t('vp.hint')}</p>
-    <div class="vrows">${rows||`<p class="note">${t('vp.none')}</p>`}${row('off',t('voice.off'),t('vp.offSub'))}</div>
-    <p class="vh">${t('vp.rate')}</p>
-    <div class="vrate">${Object.keys(RATES).map(k=>`<button data-rate="${k}" aria-pressed="${rate===k}">${t('vp.rate.'+k)}</button>`).join('')}</div>
-    <details class="vmore"><summary>${t('vp.moreQ')}</summary><p class="note">${t('vp.moreA')}</p></details>`;
-}
-$('voiceBox').addEventListener('click',e=>{
-  const b=e.target.closest('[data-voice],[data-rate]');if(!b)return;
-  unlockWebAudio();
-  if(b.dataset.rate){store.set('voiceRate',b.dataset.rate)}
-  else{const sel=$('voiceSel');if(![...sel.options].some(o=>o.value===b.dataset.voice))return;sel.value=b.dataset.voice;store.set(voiceKey(),sel.value)}
-  renderVoiceBox();
-  if($('voiceSel').value!=='off')speak(t('vp.sample'),{interrupt:true,beepIfSilent:true});
-});
+$('voiceSel').addEventListener('change',e=>store.set(voiceKey(),e.target.value));
+function voiceRate(){return 1.08}
 
 /* iPhone Safari 只在用户点按钮的那一刻允许网页出声，之后自动触发的语音（报数）可能被静音。
    做法：① 点"开始"时 unlockAudio() 先解锁语音和 Web Audio；② 报数排队说，不先 cancel()
@@ -900,7 +872,7 @@ try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}
 function unlockAudio(){
   try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state!=='running')audioCtx.resume()}catch(e){}
   // 声音选了"关闭（只嘀）"就不垫无声语音：语音本身也可能打断音乐
-  try{if('speechSynthesis' in window&&$('voiceSel').value!=='off'){speechSynthesis.resume();const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}}catch(e){}
+  try{if('speechSynthesis' in window){speechSynthesis.resume();const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}}catch(e){}
 }
 function beep(){try{if(!audioCtx)return;const t=audioCtx.currentTime,o=audioCtx.createOscillator(),g=audioCtx.createGain();
   o.frequency.value=880;g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+.2)}catch(e){}}
@@ -913,7 +885,7 @@ function unlockWebAudio(){try{audioCtx=audioCtx||new (window.AudioContext||windo
    - 长文按句子拆成几段排队念（iPhone 上一段太长有时会卡住）
    - beepIfSilent：0.8 秒没开始念就"嘀"一声代替（报数用）；onSilent：1.5 秒没开始念时回调（给出提示） */
 function speak(text,{interrupt=false,beepIfSilent=false,onSilent=null}={}){try{
-  const vn=$('voiceSel').value;if(vn==='off'||!('speechSynthesis' in window)){if(beepIfSilent&&vn!=='off')beep();if(onSilent)onSilent(vn==='off'?'off':'none');return}
+  const vn=$('voiceSel').value;if(!('speechSynthesis' in window)){if(beepIfSilent)beep();if(onSilent)onSilent('none');return}
   const s=speechSynthesis;if(s.paused)s.resume();
   if(interrupt&&(s.speaking||s.pending))s.cancel();
   const busy=s.speaking||s.pending;
@@ -1259,7 +1231,6 @@ async function driveUpload(token,name,csv){
 function renderDrive(){
   const box=$('driveBox');if(!box)return;box.hidden=!CLIENT_ID;if(!CLIENT_ID)return;
   $('driveSum').textContent=driveOn()?t('drive.sumOn'):t('drive.sumOff');
-  $('driveText').textContent=driveOn()?t('drive.on',{folder:DRIVE_FOLDER}):t('drive.off');
   $('driveBtn').textContent=driveOn()?t('drive.disconnect'):t('drive.connect');
   $('driveBtn').className='bigbtn'+(driveOn()?'':' primary');
 }
@@ -1471,7 +1442,7 @@ function renderPlan(){
     card.querySelector('.say-msg')?.remove();sayIdle();
     speak(exerciseSpeech(ex,plan.plates),{interrupt:true,onSilent:why=>{
       sayIdle();const m=document.createElement('div');m.className='status err say-msg';
-      m.textContent=why==='off'?t('plan.voiceOff'):t('plan.silent');
+      m.textContent=t('plan.silent');
       b.closest('.ex-actions').after(m)}});
     b.dataset.on='1';b.innerHTML=ICON.stop+`<span>${t('plan.stop')}</span>`;
     clearInterval(P.sayTimer);let quiet=0;
@@ -2092,15 +2063,17 @@ async function linkVideo(vid,file){
 }
 function renderVideoList(){
   const box=$('videoList'),plan=P.plan;
-  $('planMeta').textContent=plan?t('plan.meta',{date:plan.updated||'—',source:plan.source}):'';
+  $('planMeta').textContent=plan&&plan.updated?t('plan.meta',{date:plan.updated.slice(5).replace(/^0/,'').replace('-0','-').replace('-','/')}):'';
   if(!plan){box.innerHTML='';return}
   const ids=allVideoIds(plan);
   // 计划里写好的视频 + 用户在卡片上自己加的视频（ex:<动作>:<编号>）
   const exName=id=>{for(const d of plan.days){const e=d.exercises.find(x=>x.id===id);if(e)return loc(e,'name')}return id};
   const extra=[...P.linked].filter(k=>k.startsWith('ex:')).sort();
-  const row=(label,exs,key,stored)=>`<tr><td>${esc(label)}</td><td>${esc(exs)}</td><td>${stored?`<span class="vid-ok">${t('plan.stored')}</span> <button class="btn sm danger" data-unlink="${esc(key)}">${t('lib.del')}</button>`:`<span class="note">${t('plan.notLinked')}</span>`}</td></tr>`;
-  box.innerHTML=`<table class="sum"><tr><th>${t('plan.thVideo')}</th><th>${t('plan.thEx')}</th><th></th></tr>${ids.map(v=>{const exs=plan.days.flatMap(d=>d.exercises.filter(e=>(e.videos||[]).includes(v)).map(e=>loc(e,'name')));
-    return row(v,[...new Set(exs)].join(t('list.sep')),v,P.linked.has(v))}).join('')}${extra.map(k=>{const [,id,n]=k.split(':');return row(/^\d{3,5}$/.test(n)?`IMG_${n}`:t('plan.myVideo'),exName(id),k,true)}).join('')}</table>`;
+  // 12/1 精简：存好的不写"已存"，没关联的写"未关联"；删除只在点"编辑"后出现
+  const row=(label,exs,key,stored)=>`<div class="vrow2"><span class="v">${esc(label)}</span><span>${esc(exs)}</span>${stored?(P.vidEdit?`<button class="tlink danger" data-unlink="${esc(key)}">${t('lib.del')}</button>`:'<i></i>'):`<small>${t('plan.notLinked')}</small>`}</div>`;
+  box.innerHTML=`<div class="vhead"><span>${t('plan.thVideo')}</span><span><label class="tlink" for="videoBulk">${t('plan.bulk')}</label><button class="tlink" data-vedit>${P.vidEdit?t('plan.editDone'):t('plan.edit')}</button></span></div><div class="vlist">${ids.map(v=>{const exs=plan.days.flatMap(d=>d.exercises.filter(e=>(e.videos||[]).includes(v)).map(e=>loc(e,'name')));
+    return row(v,[...new Set(exs)].join(' · '),v,P.linked.has(v))}).join('')}${extra.map(k=>{const [,id,n]=k.split(':');return row(/^\d{3,5}$/.test(n)?`IMG_${n}`:t('plan.myVideo'),exName(id),k,true)}).join('')}</div>`;
+  box.querySelector('[data-vedit]').onclick=()=>{P.vidEdit=!P.vidEdit;renderVideoList()};
   box.querySelectorAll('[data-unlink]').forEach(b=>b.onclick=async()=>{if(!b.dataset.armed){b.dataset.armed='1';b.textContent=t('plan.again');return}
     await DB.delVideo(b.dataset.unlink);await refreshLinked();renderPlan()});
 }
