@@ -53,6 +53,21 @@ export function claudePrompt({date, day, rec, dayName, last, cycle}) {
   return lines.join('\n');
 }
 
+/* 练完点"发给 Claude 分析"：这次每个动作的组 + 训练时间 + Oura + 周期，再请手机上的 Claude 读 Apple Health 这段时间的心率
+   （Claude iPhone App 能直接读 Health，所以不经过电脑） */
+export function workoutPrompt({date, dayName, exercises, start, end, day, cycle}) {
+  const hm = s => { const d = new Date(s); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+  const lines = [t('wk.intro', {date, day: dayName || '—'})];
+  if (start && end) lines.push(t('wk.time', {start: hm(start), end: hm(end)}));
+  for (const x of exercises) lines.push(`- ${x.name}：${x.line}${x.next ? t('wk.next', {next: x.next}) : ''}`);
+  if (day) lines.push(t('ask.oura', {date: day.date, r: day.readiness ?? '—', sleep: fmtSleep(day.total_sleep_min), deep: day.deep_min ?? '—', hrv: day.avg_hrv ?? '—', hr: day.lowest_hr ?? '—',
+    temp: day.temp_deviation == null ? '—' : (day.temp_deviation > 0 ? '+' : '') + day.temp_deviation}));
+  if (cycle) lines.push(t('ask.cycle', {day: cycle.day, phase: t('cycle.phase.' + cycle.phase), next: cycle.nextStart.slice(5).replace('-', '/')}));
+  lines.push(start && end ? t('wk.health', {start: hm(start), end: hm(end)}) : t('wk.healthAny'));
+  lines.push(t('wk.q'));
+  return lines.join('\n');
+}
+
 // 本周力量（周一到周日）：fm.workouts 只记力量训练（HIIT 不写），同一天只算一次
 export function weekStrength(workouts, todayStr) {
   const [y, m, d] = todayStr.split('-').map(Number), base = new Date(y, m - 1, d);

@@ -781,7 +781,7 @@ import {reviewSet} from "./src/ai.js";
 import {loadLines,platesPerSide,exerciseSpeech,defaultDayId,allVideoIds,matchVideoId,validatePlan,trimForTime,swapExercise,dayTitle,dayTab,recordWorkout,pickDay,FEELS,feelById,setDefaults,suggestNext,sessionRows,weightStep,restSeconds} from "./src/plan.js";
 import {t,setLang,getLang,isEn,loc} from "./src/i18n.js";
 import {CLIENT_ID,SCOPE,DRIVE_FOLDER,OURA_FILE,tokenValid,tokenFrom,ensureFolder,uploadCsv,findFile,createJson,readJson} from "./src/drive.js";
-import {pickToday,recommend,claudePrompt,fmtSleep,weekStrength} from "./src/today.js";
+import {pickToday,recommend,claudePrompt,workoutPrompt,fmtSleep,weekStrength} from "./src/today.js";
 import {cycleInfo} from "./src/cycle.js";
 import {allMoves,weekKey,buildLineup,swapMove,buildFlow,flowMinutes,segSlots} from "./src/hiit.js";
 const tr=t; // refFrame/liveFrame 的参数 t 是时间，会遮住 t()，那里用 tr()
@@ -1975,10 +1975,18 @@ function openEnd(){
   box.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><h2>${t('end.title')}</h2>
     ${list.length?list.map(x=>`<div class="es-ex"><h4>${esc(loc(x.ex,'name').replace(/[（(](热身|warm-up)[）)]/i,'').trim())}</h4><div class="sets">${esc(x.line)}</div>${x.next?`<div class="nx"><b>${t('end.next')}</b>${esc(x.next)}</div>`:''}</div>`).join(''):`<p>${t('end.none')}</p>`}
     <div class="status" id="endStatus" hidden></div>
-    <div class="acts">${list.length&&unsaved?`<button class="bigbtn primary" id="endSave">${driveOn()?t('end.saveDrive'):t('end.save')}</button>`:''}<button class="bigbtn" id="endBack">${t('end.back')}</button></div></div>`;
+    <div class="acts">${list.length&&unsaved?`<button class="bigbtn primary" id="endSave">${driveOn()?t('end.saveDrive'):t('end.save')}</button>`:''}${list.length?`<button class="bigbtn${unsaved?'':' primary'}" id="endAsk">${t('wk.btn')}</button>`:''}<button class="bigbtn" id="endBack">${t('end.back')}</button></div></div>`;
   box.hidden=false;
   box.onclick=e=>{if(e.target===box)closeEnd()};
   $('endBack').onclick=closeEnd;
+  const ask=$('endAsk');if(ask)ask.onclick=()=>{
+    const cur=ses(),xs=exSummary(cur),ats=Object.values(cur.sets).flat().map(x=>x.at).filter(Boolean).sort();
+    const days=new Set(Object.values(cur.sets).flat().map(x=>x.day).filter(Boolean)),dn=P.plan?[...days].map(id=>P.plan.days.find(d=>d.id===id)).filter(Boolean).map(dayTab).join(' + '):'';
+    const text=workoutPrompt({date:cur.date,dayName:dn,exercises:xs.map(x=>({name:loc(x.ex,'name'),line:x.line,next:x.next})),start:ats[0],end:ats[ats.length-1],day:(P.todayCtx||{}).day,cycle:cycleNow()});
+    try{navigator.clipboard&&navigator.clipboard.writeText(text)}catch(err){}
+    window.open('https://claude.ai/new','_blank'); // 同一次点击里打开，iPhone 才不会拦
+    setStatus($('endStatus'),t('wk.copied'),'ok');
+  };
   const sv=$('endSave');if(sv)sv.onclick=async()=>{
     const cur=ses(),only={date:cur.date,sets:{}};
     for(const [id,a] of Object.entries(cur.sets))if(a.some(x=>!x.saved))only.sets[id]=a.filter(x=>!x.saved);

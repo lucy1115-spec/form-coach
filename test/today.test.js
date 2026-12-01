@@ -45,3 +45,16 @@ test('本周力量：周一到周日，同一天只算一次，上周的不算',
   assert.equal(w.days[4].today, true);
   assert.equal(weekStrength([], '2026-11-29').days[0].date, '2026-11-23'); // 周日还在同一周
 });
+
+test('练完发给 Claude：每个动作、训练时间、Oura、请读 Apple Health', async () => {
+  const {workoutPrompt} = await import('../src/today.js');
+  const s = workoutPrompt({date: '2026-12-01', dayName: '下肢', start: '2026-12-01T10:02:00', end: '2026-12-01T10:55:00',
+    exercises: [{name: '杠铃臀推', line: '105 磅 × 10 🙂 · 105 磅 × 10 😣', next: '保持 105 磅'}],
+    day: {date: '2026-12-01', readiness: 70, total_sleep_min: 400, deep_min: 80, avg_hrv: 31, lowest_hr: 57, temp_deviation: -0.1}});
+  assert.match(s, /下肢/);
+  assert.match(s, /10:02–10:55/);
+  assert.match(s, /- 杠铃臀推：105 磅 × 10/);
+  assert.match(s, /保持 105 磅/);
+  assert.match(s, /准备度 70/);
+  assert.match(s, /Apple Health/);
+});
