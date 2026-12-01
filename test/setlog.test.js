@@ -100,3 +100,15 @@ test('备注写进这个动作第一组的 note', () => {
   assert.doesNotMatch(rows[1].note, /备注/);
   assert.equal(rows[0].weight_lb, 52.5);
 });
+
+test('计划更新卡片：目标逐条写，"上次"只说几个，动作说明合成一行', async () => {
+  const {planUpdLines} = await import('../src/plan.js');
+  const lines = planUpdLines([
+    {day: '周二 · 上肢', name: '宽握坐姿划船', field: 'target', old: '3 × 12 @ 52.5 磅', new: '3 × 12 @ 55 磅'},
+    {day: '周二 · 上肢', name: '宽握坐姿划船', field: 'last', old: 'a', new: 'b'},
+    {day: '周二 · 上肢', name: '器械肩推', field: 'last', old: 'a', new: 'b'},
+    {day: '周二 · 上肢', name: '器械肩推', field: 'details'},
+    {day: '周二 · 上肢', name: '新动作', field: 'add', new: '3 × 10'},
+  ]);
+  assert.deepEqual(lines, ['宽握坐姿划船：3 × 12 @ 52.5 磅 → 3 × 12 @ 55 磅', '新加：新动作', '动作说明有改动：器械肩推', '2 个动作的"上次"也更新了']);
+});

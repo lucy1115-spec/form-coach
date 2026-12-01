@@ -104,6 +104,23 @@ export function validatePlan(j) {
   return null;
 }
 
+/* 计划更新卡片的每一行（12/1）。changes 是电脑 scripts/plan-publish.mjs 的 planDiff 结果：
+   目标、改名、加 / 去动作逐条写；"上次"只说几个动作（练完每次都会变，不重要）；动作说明有改动的合成一行 */
+export function planUpdLines(changes) {
+  const lines = [], lastN = new Set(), det = [];
+  for (const c of changes || []) {
+    if (c.field === 'target') lines.push(t('planu.target', {name: c.name, old: c.old || '—', new: c.new || '—'}));
+    else if (c.field === 'add') lines.push(t('planu.add', {name: c.name, day: c.day || ''}));
+    else if (c.field === 'remove') lines.push(t('planu.remove', {name: c.name}));
+    else if (c.field === 'name') lines.push(t('planu.name', {old: c.old, new: c.new}));
+    else if (c.field === 'last') lastN.add(c.name);
+    else if (c.field === 'details') det.push(c.name);
+  }
+  if (det.length) lines.push(t('planu.details', {list: det.join(t('list.sep'))}));
+  if (lastN.size) lines.push(t('planu.last', {n: lastN.size}));
+  return lines;
+}
+
 /* ---------- 记一组 ----------
    每组记：重量（或辅助级别）、次数、感受。感受用 4 个表情，对应留几次余力（RIR），写进训练记录的 rir 列。 */
 export const FEELS = [

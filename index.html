@@ -402,6 +402,9 @@ details.skipped .exlist{padding-bottom:14px}
 .banner{display:flex;flex-direction:column;gap:10px;background:var(--warn-bg);border-radius:20px;padding:16px 18px;margin-top:16px;font-size:16px;line-height:1.45}
 .banner .row{display:flex;gap:10px}
 .banner .bigbtn{flex:1;min-height:52px}
+.banner.planu ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.banner.planu .pn{margin:0;font-size:14px;color:var(--muted)}
+.banner.ok{background:var(--good-bg);color:var(--good)}
 /* 组间休息：固定在底部 */
 #restBar{position:fixed;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:60;
   max-width:656px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:24px;padding:12px 12px 12px 22px;display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;
@@ -791,9 +794,9 @@ import {PoseLandmarker,FilesetResolver} from "https://cdn.jsdelivr.net/npm/@medi
 import {SIDES,METRICS,mname,Tracker,RepCounter,analyzeReference,compareRep,fmtVal,median,summarizeSet,formNote,trainingLogRow,TRAINING_LOG_HEADER} from "./src/engine.js";
 import {PRESETS} from "./src/presets.js";
 import {reviewSet} from "./src/ai.js";
-import {loadLines,platesPerSide,exerciseSpeech,defaultDayId,allVideoIds,matchVideoId,validatePlan,trimForTime,swapExercise,dayTitle,dayTab,recordWorkout,pickDay,FEELS,feelById,setDefaults,suggestNext,sessionRows,adjustStep,restSeconds} from "./src/plan.js";
+import {loadLines,platesPerSide,exerciseSpeech,defaultDayId,allVideoIds,matchVideoId,validatePlan,trimForTime,swapExercise,dayTitle,dayTab,recordWorkout,pickDay,FEELS,feelById,setDefaults,suggestNext,sessionRows,adjustStep,restSeconds,planUpdLines} from "./src/plan.js";
 import {t,setLang,getLang,isEn,loc} from "./src/i18n.js";
-import {CLIENT_ID,SCOPE,DRIVE_FOLDER,OURA_FILE,tokenValid,tokenFrom,ensureFolder,uploadCsv,findFile,createJson,readJson} from "./src/drive.js";
+import {CLIENT_ID,SCOPE,DRIVE_FOLDER,OURA_FILE,PLAN_UPD_FILE,tokenValid,tokenFrom,ensureFolder,uploadCsv,findFile,createJson,readJson} from "./src/drive.js";
 import {pickToday,recommend,claudePrompt,workoutPrompt,fmtSleep,weekStrength} from "./src/today.js";
 import {cycleInfo} from "./src/cycle.js";
 import {allMoves,weekKey,buildLineup,swapMove,buildFlow,flowMinutes,segSlots} from "./src/hiit.js";
@@ -1566,6 +1569,7 @@ async function ouraRefresh(interactive){
     let j;
     try{j=await readJson(f,tok,id)}catch(e){if(e.status===404)store.set('oura.file',null);throw e}
     if(j&&Array.isArray(j.days)&&j.days.length)store.set('oura',j);
+    try{await planUpdRefresh(f,tok,folder)}catch(e){}
   }catch(e){P.ouraErr=e.message||String(e);if(e.status===401)store.set('drive.token',null)}
   P.ouraBusy=false;renderPlan();
 }
@@ -1915,6 +1919,11 @@ function rerenderLog(id){const el=document.querySelector(`[data-log="${CSS.escap
 $('planBody').addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const act=b.dataset.act,id=b.dataset.ex,ex=id&&findEx(id);
   if(act==='end'){openEnd();return}
+  if(act==='planOk'&&P.planUpd){const u=P.planUpd;P.plan=u.plan;store.set('plan',u.plan);store.set('planSig',u.sig);P.planUpd=null;P.planMsg=t('planu.done');
+    store.set('planAckPending',[...store.get('planAckPending',[]),u.sig]);
+    const tk=store.get('drive.token',null);if(driveOn()&&tokenValid(tk)){const f=window.fetch.bind(window);ensureFolder(f,tk.access_token,store.get('drive.folder',null)).then(fo=>Promise.all(store.get('planAckPending',[]).map(s=>createJson(f,tk.access_token,fo,`计划确认-${s}.json`,{sig:s,at:new Date().toISOString()})))).then(()=>store.set('planAckPending',[])).catch(()=>{})}
+    renderPlan();setTimeout(()=>{P.planMsg=null},0);return}
+  if(act==='planSkip'&&P.planUpd){store.set('planSkip',P.planUpd.sig);P.planUpd=null;renderPlan();return}
   if(act==='focus'){P.focus=P.focus===id?null:id;renderPlan();document.querySelector(P.focus?'#planBody .ex.focus':`#planBody [data-act="focus"][data-ex="${CSS.escape(id)}"]`)?.scrollIntoView({block:'start',behavior:'smooth'});return}
   if(act==='collapse'){P.focus=null;renderPlan();document.querySelector(`#planBody [data-act="focus"][data-ex="${CSS.escape(id)}"]`)?.scrollIntoView({block:'center',behavior:'smooth'});return}
   if(act==='next'){
@@ -2040,10 +2049,27 @@ function openEnd(){
   };
 }
 function closeEnd(){$('endSheet').hidden=true;$('endSheet').innerHTML='';renderPlan()}
+/* 计划更新（12/1）：电脑把文档的改动写进「计划更新.json」，这里读出来，用户点"确认更新"才换计划，
+   并在 Drive 留「计划确认-<sig>.json」让电脑把等确认的计划变成正式的 */
+async function planUpdRefresh(f,tok,folder){
+  for(const sig of store.get('planAckPending',[]))await createJson(f,tok,folder,`计划确认-${sig}.json`,{sig,at:new Date().toISOString()});
+  store.set('planAckPending',[]);
+  let id=store.get('planUpd.file',null)||await findFile(f,tok,folder,PLAN_UPD_FILE);
+  if(!id)id=await createJson(f,tok,folder,PLAN_UPD_FILE,{});
+  store.set('planUpd.file',id);
+  let j;try{j=await readJson(f,tok,id)}catch(e){if(e.status===404)store.set('planUpd.file',null);throw e}
+  P.planUpd=j&&j.sig&&j.plan&&!validatePlan(j.plan)&&j.sig!==store.get('planSig',null)&&j.sig!==store.get('planSkip',null)?j:null;
+}
+function planUpdBanner(){
+  const u=P.planUpd;if(!u)return P.planMsg?`<div class="banner ok"><span>${esc(P.planMsg)}</span></div>`:'';
+  const lines=planUpdLines(u.changes),notes=u.notes||[];
+  return `<div class="banner planu"><b>${t('planu.title')}</b><ul>${lines.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${notes.length?`<p class="pn">${t('planu.notes')}${esc(notes.join(t('list.sep')))}</p>`:''}
+    <div class="row"><button class="bigbtn primary" data-act="planOk">${t('planu.ok')}</button><button class="bigbtn" data-act="planSkip">${t('planu.skip')}</button></div></div>`;
+}
 function pendingBanner(){
   ses(); // 先把昨天没保存的挪进 pendingSessions
   const p=store.get('pendingSessions',[]);
-  return p.map((s,i)=>`<div class="banner"><span>${esc(t('end.pending',{date:s.date.slice(5).replace('-','/'),n:nSets(s)}))}</span><div class="row"><button class="bigbtn primary" data-act="savePrev" data-i="${i}">${t('end.savePrev')}</button><button class="bigbtn" data-act="drop" data-i="${i}">${t('end.drop')}</button></div></div>`).join('');
+  return planUpdBanner()+p.map((s,i)=>`<div class="banner"><span>${esc(t('end.pending',{date:s.date.slice(5).replace('-','/'),n:nSets(s)}))}</span><div class="row"><button class="bigbtn primary" data-act="savePrev" data-i="${i}">${t('end.savePrev')}</button><button class="bigbtn" data-act="drop" data-i="${i}">${t('end.drop')}</button></div></div>`).join('');
 }
 async function savePending(i){
   const p=store.get('pendingSessions',[]),s=p[i];if(!s)return;

@@ -62,6 +62,8 @@ export async function uploadCsv(fetch, token, {name, csv, folderId}) {
    drive.file 权限只能看到 App 自己建的文件。所以由 App 在自己的文件夹里先建一个空的「Oura 今天.json」，
    电脑上的 coach/scripts/oura.mjs save 每天早上在同一个文件里原地写入（不换文件），App 再读它。 */
 export const OURA_FILE = 'Oura 今天.json';
+/* 计划更新（12/1）：电脑每天 7:30 / 21:00 把「吃练计划」文档的改动原地写进这个文件，手机上确认后生效 */
+export const PLAN_UPD_FILE = '计划更新.json';
 
 /* 在文件夹里找某个名字的文件，没有返回 null */
 export async function findFile(fetch, token, folderId, name) {
