@@ -1967,7 +1967,7 @@ function tickRest(){
   const txt=`${Math.floor(left/60)}:${pad2(left%60)}`;$('restTime').textContent=txt;document.querySelectorAll('[data-rest-time]').forEach(el=>el.textContent=txt);
   // 卡片里的休息计时看得见时，底部浮条就不出来（11/27：浮条挡住了"完成第 N 组"）
   const row=document.querySelector('.lg-rest'),rb=row&&row.getBoundingClientRect();$('restBar').hidden=!!(rb&&rb.bottom>0&&rb.top<innerHeight);$('restProg').style.width=(100*left/REST.total)+'%';
-  if(left<=0){stopRest();beep();setTimeout(beep,260);speak(t('rest.over'));try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}
+  if(left<=0){stopRest();beep();setTimeout(beep,260); /* 12/1 用户：组间休息结束只要嘀声，不念 */try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}
 }
 $('restAdd').onclick=()=>{REST.end+=30000;REST.total+=30;tickRest()};
 $('restSkip').onclick=stopRest;
