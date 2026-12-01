@@ -624,6 +624,13 @@ body::before{display:none}
 .rv-on [data-rv]{transition:opacity .7s var(--out),transform .8s var(--out)}
 .rv-on [data-rv]:not(.in){opacity:0;transform:translateY(24px) scale(.98)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}.rv-on [data-rv]{opacity:1!important;transform:none!important}}
+/* 备注（12/1）：一行字，点开是输入框 */
+.nt-btn{display:inline-block;width:auto;min-height:44px;margin:4px 0 2px;padding:0 2px;border:0;background:none;color:var(--accent);font:500 16px var(--f-body);cursor:pointer}
+.nt-in{display:block;width:100%;box-sizing:border-box;margin-top:10px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--ink);font:17px/1.45 var(--f-body);padding:10px 12px;resize:none}
+.nt-act{display:flex;justify-content:flex-end}.nt-act .nt-btn{font-weight:600}
+.nt-txt{margin:10px 2px 14px;color:var(--muted);font:15px/1.45 var(--f-body);cursor:pointer;white-space:pre-wrap}
+.es-ex .nt-txt{cursor:default;margin:6px 0}
+.stp b.dec{font-size:32px}
 </style>
 </head>
 <body>
@@ -778,7 +785,7 @@ import {PoseLandmarker,FilesetResolver} from "https://cdn.jsdelivr.net/npm/@medi
 import {SIDES,METRICS,mname,Tracker,RepCounter,analyzeReference,compareRep,fmtVal,median,summarizeSet,formNote,trainingLogRow,TRAINING_LOG_HEADER} from "./src/engine.js";
 import {PRESETS} from "./src/presets.js";
 import {reviewSet} from "./src/ai.js";
-import {loadLines,platesPerSide,exerciseSpeech,defaultDayId,allVideoIds,matchVideoId,validatePlan,trimForTime,swapExercise,dayTitle,dayTab,recordWorkout,pickDay,FEELS,feelById,setDefaults,suggestNext,sessionRows,weightStep,restSeconds} from "./src/plan.js";
+import {loadLines,platesPerSide,exerciseSpeech,defaultDayId,allVideoIds,matchVideoId,validatePlan,trimForTime,swapExercise,dayTitle,dayTab,recordWorkout,pickDay,FEELS,feelById,setDefaults,suggestNext,sessionRows,adjustStep,restSeconds} from "./src/plan.js";
 import {t,setLang,getLang,isEn,loc} from "./src/i18n.js";
 import {CLIENT_ID,SCOPE,DRIVE_FOLDER,OURA_FILE,tokenValid,tokenFrom,ensureFolder,uploadCsv,findFile,createJson,readJson} from "./src/drive.js";
 import {pickToday,recommend,claudePrompt,workoutPrompt,fmtSleep,weekStrength} from "./src/today.js";
@@ -1854,7 +1861,7 @@ function logBlock(ex,plan){
   const total=d.sets.length,n=done.length+1,last=done[done.length-1];
   // 已记的组：还没保存的点一下就能改（重量、次数、感受、删除）；已存到 Drive 的锁住
   const ed=P.edit&&P.edit.ex===ex.id&&done[P.edit.i]?P.edit.i:-1;
-  const stp=(k,lab,val,unit)=>`<div class="stp"><span class="lab">${lab}</span><button data-act="${k}-" data-ex="${esc(ex.id)}" aria-label="−">−</button><b>${fmtN(val)}${unit&&val!=null?`<small>${unit}</small>`:''}</b><button data-act="${k}+" data-ex="${esc(ex.id)}" aria-label="+">+</button></div>`;
+  const stp=(k,lab,val,unit)=>`<div class="stp"><span class="lab">${lab}</span><button data-act="${k}-" data-ex="${esc(ex.id)}" aria-label="−">−</button><b${val!=null&&val%1?' class="dec"':''}>${fmtN(val)}${unit&&val!=null?`<small>${unit}</small>`:''}</b><button data-act="${k}+" data-ex="${esc(ex.id)}" aria-label="+">+</button></div>`;
   const wLab=u==='level'?t('log.levelK'):t('log.weight');
   const editBox=x=>`<li class="lg-edit"><div class="lg-next">${stp('ew',wLab,x.w,unitLbl(u))}${stp('er',t('log.reps'),x.r,'')}</div>
     <div class="opts">${FEELS.map(f=>`<button data-act="efeel" data-feel="${f.id}" data-ex="${esc(ex.id)}" aria-pressed="${x.feel===f.id}"><span>${f.emoji}</span>${t('feel.'+f.id)}</button>`).join('')}</div>
@@ -1863,11 +1870,16 @@ function logBlock(ex,plan){
   const canEdit=done.some(x=>!x.saved);
   const askFeel=ed<0&&last&&!last.feel;
   const feel=askFeel?`<div class="feel"><p class="q">${t('log.feelQ')}</p><div class="opts">${FEELS.map(f=>`<button data-act="feel" data-feel="${f.id}" data-ex="${esc(ex.id)}"><span>${f.emoji}</span>${t('feel.'+f.id)}</button>`).join('')}</div></div>`:'';
+  // 备注（12/1）：每个动作每天一条，存 fm.session.notes[动作 id]
+  const memo=(ses().notes||{})[ex.id]||'';
+  const note=P.noteEdit===ex.id?`<textarea class="nt-in" data-note="${esc(ex.id)}" rows="2" aria-label="${t('note.label')}">${esc(memo)}</textarea><div class="nt-act"><button class="nt-btn" data-act="noteDone" data-ex="${esc(ex.id)}">${t('note.done')}</button></div>`
+    :memo?`<p class="nt-txt" data-act="noteEdit" data-ex="${esc(ex.id)}" role="button" tabindex="0">${esc(memo)}</p>`
+    :`<button class="nt-btn" data-act="noteEdit" data-ex="${esc(ex.id)}">${t('note.add')}</button>`;
   const prev=store.get('exLast.'+ex.id,null);
   const prevLine=prev&&prev.date!==today()&&prev.next?`<p class="lg-prev">${esc(t('plan.last',{text:`${prev.date.slice(5).replace('-','/')} · ${prev.next}`}))}</p>`:'';
   return `<div class="ex-log" data-log="${esc(ex.id)}">
     <div class="lg-h"><span class="k">${t('log.title')}</span><span class="prog">${t('log.progress',{done:done.length,total})}</span></div>
-    ${prevLine}${rows?`<ol class="lg-rows">${rows}</ol>`:''}${canEdit&&ed<0?`<p class="lg-hint">${t('log.tapEdit')}</p>`:''}${feel}
+    ${prevLine}${rows?`<ol class="lg-rows">${rows}</ol>`:''}${canEdit&&ed<0?`<p class="lg-hint">${t('log.tapEdit')}</p>`:''}${feel}${ed>=0?'':note}
     ${ed>=0?'':`<div class="lg-next"><span class="which">${t('log.setN',{n})}${dr.warm?` · ${t('log.warmTag')}`:''}</span>
       ${stp('w',wLab,dr.w,unitLbl(u))}${plateLine(ex,dr.w,plan.plates)?`<p class="lg-plates">${esc(plateLine(ex,dr.w,plan.plates))}</p>`:''}${stp('r',t('log.reps'),dr.r,'')}</div>
     ${REST.timer&&REST.ex===ex.id?`<div class="lg-rest"><span><small>${t('rest.label')}</small><b data-rest-time></b></span><button data-act="restAdd" data-ex="${esc(ex.id)}">${t('rest.add')}</button><button data-act="restSkip" data-ex="${esc(ex.id)}">${t('rest.skip')}</button></div>`:''}
@@ -1911,7 +1923,7 @@ $('planBody').addEventListener('click',e=>{
   if(act==='restSkip'){stopRest();return}
   if(!ex)return;
   const d=setDefaults(ex),dr=P.draft[id]||(P.draft[id]=draftFor(ex));
-  if(act==='w+'||act==='w-'){const st=weightStep(d.unit,dr.w,ex.load&&ex.load.kind);dr.w=dr.w==null?(d.unit==='level'?5:10):Math.max(0,Math.round((dr.w+(act==='w+'?st:-st))*100)/100)}
+  if(act==='w+'||act==='w-'){const st=adjustStep(d.unit,ex.load&&ex.load.kind);dr.w=dr.w==null?(d.unit==='level'?5:10):Math.max(0,Math.round((dr.w+(act==='w+'?st:-st))*100)/100)}
   else if(act==='r+'||act==='r-'){dr.r=dr.r==null?10:Math.max(0,dr.r+(act==='r+'?1:-1))}
   else if(act==='done'){
     unlockAudio(); // 休息结束的"嘀"声和语音要在这次点击里先解锁
@@ -1924,12 +1936,14 @@ $('planBody').addEventListener('click',e=>{
     if(a.length>=setDefaults(ex).sets.length){P.focus=null;renderPlan();document.querySelector(`#planBody [data-act="focus"][data-ex="${CSS.escape(id)}"]`)?.scrollIntoView({block:'center',behavior:'smooth'});return}}
   else if(act==='edit'){const i=+b.dataset.i;P.edit=P.edit&&P.edit.ex===id&&P.edit.i===i?null:{ex:id,i}}
   else if(act==='eclose'){P.edit=null}
+  else if(act==='noteEdit'){P.noteEdit=id;rerenderLog(id);const ta=document.querySelector(`[data-note="${CSS.escape(id)}"]`);if(ta){ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)}return}
+  else if(act==='noteDone'){P.noteEdit=null}
   else if(act==='edel'){if(!b.dataset.armed){b.dataset.armed='1';b.textContent=t('end.dropConfirm');return}
     const s=ses(),a=s.sets[id]||[];if(P.edit&&a[P.edit.i]&&!a[P.edit.i].saved)a.splice(P.edit.i,1);if(!a.length)delete s.sets[id];store.set('session',s);P.edit=null;P.draft[id]=draftFor(ex)}
   else if(/^e[wr][+-]$/.test(act)||act==='efeel'){
     const s=ses(),x=(s.sets[id]||[])[P.edit&&P.edit.ex===id?P.edit.i:-1];if(!x||x.saved)return;
     if(act==='efeel')x.feel=b.dataset.feel;
-    else if(act[1]==='w'){const st=weightStep(d.unit,x.w,ex.load&&ex.load.kind);x.w=x.w==null?(d.unit==='level'?5:10):Math.max(0,Math.round((x.w+(act[2]==='+'?st:-st))*100)/100)}
+    else if(act[1]==='w'){const st=adjustStep(d.unit,ex.load&&ex.load.kind);x.w=x.w==null?(d.unit==='level'?5:10):Math.max(0,Math.round((x.w+(act[2]==='+'?st:-st))*100)/100)}
     else x.r=x.r==null?10:Math.max(0,x.r+(act[2]==='+'?1:-1));
     store.set('session',s);
   }
@@ -1938,6 +1952,8 @@ $('planBody').addEventListener('click',e=>{
   if(act==='done')document.querySelector(`[data-log="${CSS.escape(id)}"] .lg-rest`)?.scrollIntoView({block:'nearest',behavior:'smooth'});
   if(['done','undo','edel'].includes(act))noteWorkout();
 });
+// 备注边写边存（不怕没点"完成"就关掉 App）
+$('planBody').addEventListener('input',e=>{const ta=e.target.closest('[data-note]');if(!ta)return;const s=ses();s.notes=s.notes||{};const v=ta.value;if(v.trim())s.notes[ta.dataset.note]=v;else delete s.notes[ta.dataset.note];store.set('session',s)});
 /* 今天练了哪一天（组最多的那天）记进 fm.workouts，下次打开 App 按它轮换 */
 function noteWorkout(){
   const s=ses(),count={};let at='';
@@ -1966,14 +1982,14 @@ function exSummary(s){
   const out=[];
   for(const [id,sets] of Object.entries(s.sets||{})){const ex=findEx(id);if(!ex||!sets.length)continue;const u=setDefaults(ex).unit;
     const nx=suggestNext(ex,sets,undefined,{noIncrease:(cycleNow()||{}).phase==='pms'});
-    out.push({id,ex,sets,next:nx&&nx.text,line:sets.map(x=>`${x.warm?t('log.warmTag')+' ':''}${wTxt(u,x.w)} × ${fmtN(x.r)}${x.feel?' '+feelById(x.feel).emoji:''}`).join(' · ')})}
+    out.push({id,ex,sets,note:((s.notes||{})[id]||'').trim(),next:nx&&nx.text,line:sets.map(x=>`${x.warm?t('log.warmTag')+' ':''}${wTxt(u,x.w)} × ${fmtN(x.r)}${x.feel?' '+feelById(x.feel).emoji:''}`).join(' · ')})}
   return out;
 }
 function openEnd(){
   stopRest();const s=ses(),list=exSummary(s),box=$('endSheet');
   const unsaved=Object.values(s.sets).some(a=>a.some(x=>!x.saved));
   box.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><h2>${t('end.title')}</h2>
-    ${list.length?list.map(x=>`<div class="es-ex"><h4>${esc(loc(x.ex,'name').replace(/[（(](热身|warm-up)[）)]/i,'').trim())}</h4><div class="sets">${esc(x.line)}</div>${x.next?`<div class="nx"><b>${t('end.next')}</b>${esc(x.next)}</div>`:''}</div>`).join(''):`<p>${t('end.none')}</p>`}
+    ${list.length?list.map(x=>`<div class="es-ex"><h4>${esc(loc(x.ex,'name').replace(/[（(](热身|warm-up)[）)]/i,'').trim())}</h4><div class="sets">${esc(x.line)}</div>${x.note?`<p class="nt-txt">${esc(x.note)}</p>`:''}${x.next?`<div class="nx"><b>${t('end.next')}</b>${esc(x.next)}</div>`:''}</div>`).join(''):`<p>${t('end.none')}</p>`}
     <div class="status" id="endStatus" hidden></div>
     <div class="acts">${list.length&&unsaved?`<button class="bigbtn primary" id="endSave">${driveOn()?t('end.saveDrive'):t('end.save')}</button>`:''}${list.length?`<button class="bigbtn${unsaved?'':' primary'}" id="endAsk">${t('wk.btn')}</button>`:''}<button class="bigbtn" id="endBack">${t('end.back')}</button></div></div>`;
   box.hidden=false;
@@ -1982,13 +1998,13 @@ function openEnd(){
   const ask=$('endAsk');if(ask)ask.onclick=()=>{
     const cur=ses(),xs=exSummary(cur),ats=Object.values(cur.sets).flat().map(x=>x.at).filter(Boolean).sort();
     const days=new Set(Object.values(cur.sets).flat().map(x=>x.day).filter(Boolean)),dn=P.plan?[...days].map(id=>P.plan.days.find(d=>d.id===id)).filter(Boolean).map(dayTab).join(' + '):'';
-    const text=workoutPrompt({date:cur.date,dayName:dn,exercises:xs.map(x=>({name:loc(x.ex,'name'),line:x.line,next:x.next})),start:ats[0],end:ats[ats.length-1],day:(P.todayCtx||{}).day,cycle:cycleNow()});
+    const text=workoutPrompt({date:cur.date,dayName:dn,exercises:xs.map(x=>({name:loc(x.ex,'name'),line:x.line,next:x.next,note:x.note})),start:ats[0],end:ats[ats.length-1],day:(P.todayCtx||{}).day,cycle:cycleNow()});
     try{navigator.clipboard&&navigator.clipboard.writeText(text)}catch(err){}
     window.open('https://claude.ai/new','_blank'); // 同一次点击里打开，iPhone 才不会拦
     setStatus($('endStatus'),t('wk.copied'),'ok');
   };
   const sv=$('endSave');if(sv)sv.onclick=async()=>{
-    const cur=ses(),only={date:cur.date,sets:{}};
+    const cur=ses(),only={date:cur.date,sets:{},notes:cur.notes||{}};
     for(const [id,a] of Object.entries(cur.sets))if(a.some(x=>!x.saved))only.sets[id]=a.filter(x=>!x.saved);
     const res=await shareCsv(sessionRows(only,P.plan),{force:sv.dataset.force});
     if(!res.ok){
@@ -2008,7 +2024,7 @@ function pendingBanner(){
 }
 async function savePending(i){
   const p=store.get('pendingSessions',[]),s=p[i];if(!s)return;
-  const only={date:s.date,sets:{}};for(const [id,a] of Object.entries(s.sets))only.sets[id]=a.filter(x=>!x.saved);
+  const only={date:s.date,sets:{},notes:s.notes||{}};for(const [id,a] of Object.entries(s.sets))only.sets[id]=a.filter(x=>!x.saved);
   const res=await shareCsv(sessionRows(only,P.plan),{force:P.pendingForce});
   if(res.ok){P.pendingForce=null;p.splice(i,1);store.set('pendingSessions',p);renderPlan();return}
   if(res.how==='driveFail'){P.pendingForce='share';const b=document.querySelector(`[data-act="savePrev"][data-i="${i}"]`);

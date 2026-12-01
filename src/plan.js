@@ -163,6 +163,13 @@ export function weightStep(unit, w, kind) {
   return w != null && w < 25 ? 2.5 : 5;
 }
 
+/* +/− 每点一下调多少（12/1 用户：绳索 / 器械要能记 52.5）：级别 1，杠铃 / 史密斯 5 磅，其他 2.5 磅。
+   下次建议加多少还是看 weightStep */
+export function adjustStep(unit, kind) {
+  if (unit === 'level') return 1;
+  return kind === 'barbell' || kind === 'smith' ? 5 : 2.5;
+}
+
 /* 休息多久（秒）：杠铃 / 史密斯 2 分钟，其他 75 秒 */
 export const restSeconds = ex => (ex && ex.load && (ex.load.kind === 'barbell' || ex.load.kind === 'smith') ? 120 : 75);
 
@@ -204,9 +211,11 @@ export function sessionRows(session, plan) {
   const find = id => { for (const d of plan.days) { const e = d.exercises.find(x => x.id === id); if (e) return {d, e}; } return null; };
   for (const [exId, sets] of Object.entries(session.sets || {})) {
     const hit = find(exId), unit = hit ? setDefaults(hit.e).unit : 'lb';
-    for (const x of sets) {
+    // 这个动作今天的备注（12/1）写在它第一行的 note 里
+    const memo = ((session.notes || {})[exId] || '').trim();
+    for (const [i, x] of sets.entries()) {
       const f = feelById(x.feel);
-      const note = [x.warm ? '热身' : '', x.name && x.from ? `替代${x.from}` : '', unit === 'level' && x.w != null ? `${x.w} 级` : '', f ? `${f.emoji} ${FEEL_ZH[f.id]}` : '', x.note || ''].filter(Boolean).join('；');
+      const note = [x.warm ? '热身' : '', x.name && x.from ? `替代${x.from}` : '', unit === 'level' && x.w != null ? `${x.w} 级` : '', f ? `${f.emoji} ${FEEL_ZH[f.id]}` : '', x.note || '', i === 0 && memo ? `备注：${memo.replace(/[\r\n]+/g, ' ')}` : ''].filter(Boolean).join('；');
       // 训练日写这一组实际练的那天（从别的训练日加进来的动作也算今天的训练日）
       const done = x.day && plan.days.find(d => d.id === x.day);
       rows.push({date: session.date, session: done ? done.name : hit ? hit.d.name : '', exercise: x.name || (hit ? hit.e.name : exId), sets: 1, reps: x.r ?? '',

@@ -59,7 +59,7 @@ export function workoutPrompt({date, dayName, exercises, start, end, day, cycle}
   const hm = s => { const d = new Date(s); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
   const lines = [t('wk.intro', {date, day: dayName || '—'})];
   if (start && end) lines.push(t('wk.time', {start: hm(start), end: hm(end)}));
-  for (const x of exercises) lines.push(`- ${x.name}：${x.line}${x.next ? t('wk.next', {next: x.next}) : ''}`);
+  for (const x of exercises) lines.push(`- ${x.name}：${x.line}${x.note ? t('wk.note', {note: x.note.replace(/[\r\n]+/g, ' ')}) : ''}${x.next ? t('wk.next', {next: x.next}) : ''}`);
   if (day) lines.push(t('ask.oura', {date: day.date, r: day.readiness ?? '—', sleep: fmtSleep(day.total_sleep_min), deep: day.deep_min ?? '—', hrv: day.avg_hrv ?? '—', hr: day.lowest_hr ?? '—',
     temp: day.temp_deviation == null ? '—' : (day.temp_deviation > 0 ? '+' : '') + day.temp_deviation}));
   if (cycle) lines.push(t('ask.cycle', {day: cycle.day, phase: t('cycle.phase.' + cycle.phase), next: cycle.nextStart.slice(5).replace('-', '/')}));
