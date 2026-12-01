@@ -2,7 +2,7 @@
 import {test, afterEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {setLang} from '../src/i18n.js';
-import {pickToday, recommend, claudePrompt, fmtSleep} from '../src/today.js';
+import {pickToday, recommend, fmtSleep} from '../src/today.js';
 
 afterEach(() => setLang('zh'));
 const D = (date, readiness, extra = {}) => ({date, readiness, total_sleep_min: 423, deep_min: 70, avg_hrv: 41, lowest_hr: 55, temp_deviation: 0.1, ...extra});
@@ -25,15 +25,8 @@ test('建议：照常 / 减量 / 休息', () => {
   assert.equal(recommend(D('d', null)), null);
 });
 
-test('问 Claude 的文字：数据、建议、今天的训练', () => {
-  const day = D('2026-11-21', 84);
-  const s = claudePrompt({date: '2026-11-21', day, rec: recommend(day, {gapHours: 60}), dayName: '上肢', last: '11/20 下肢'});
-  assert.match(s, /准备度 84，睡眠 7h03（深睡 70 分钟），HRV 41/);
-  assert.match(s, /今天照常练/);
-  assert.match(s, /今天轮到：上肢/);
+test('睡眠时长写成 1h05', () => {
   assert.equal(fmtSleep(65), '1h05');
-  setLang('en');
-  assert.doesNotMatch(claudePrompt({date: '2026-11-21', day, rec: recommend(day), dayName: 'Upper body'}), /[一-鿿]/);
 });
 
 test('本周力量：周一到周日，同一天只算一次，上周的不算', async () => {

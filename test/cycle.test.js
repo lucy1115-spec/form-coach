@@ -3,7 +3,7 @@ import {test, afterEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {setLang} from '../src/i18n.js';
 import {cycleInfo, cycleLength, cleanStarts, phaseLabel} from '../src/cycle.js';
-import {recommend, claudePrompt} from '../src/today.js';
+import {recommend, workoutPrompt} from '../src/today.js';
 
 afterEach(() => setLang('zh'));
 
@@ -39,7 +39,7 @@ test('建议：经前一周至少减量；其他阶段只在卡片的阶段一�
   assert.equal(recommend({readiness: 55}, {cycle: cycleInfo(['2026-11-14'], '2026-12-09')}).level, 'rest');
 });
 
-test('问 Claude 带上周期', () => {
+test('发给 Claude 分析带上周期', () => {
   const cycle = cycleInfo(['2026-11-14'], '2026-11-21');
-  assert.match(claudePrompt({date: '2026-11-21', cycle}), /周期：第 8 天，卵泡期（下次预计 12\/15）/);
+  assert.match(workoutPrompt({date: '2026-11-21', exercises: [], cycle}), /周期：第 8 天，卵泡期（下次预计 12\/15）/);
 });

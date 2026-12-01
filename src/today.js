@@ -38,21 +38,6 @@ export function recommend(day, {gapHours = null, cycle = null} = {}) {
 
 export const fmtSleep = min => (min == null ? '—' : `${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}`);
 
-/* 点"问 Claude"时复制的一段话：今天的数据 + 建议 + 今天的训练，接着在 Claude 里问 */
-export function claudePrompt({date, day, rec, dayName, last, cycle}) {
-  const lines = [t('ask.intro', {date})];
-  if (day) {
-    lines.push(t('ask.oura', {date: day.date, r: day.readiness ?? '—', sleep: fmtSleep(day.total_sleep_min), deep: day.deep_min ?? '—', hrv: day.avg_hrv ?? '—', hr: day.lowest_hr ?? '—',
-      temp: day.temp_deviation == null ? '—' : (day.temp_deviation > 0 ? '+' : '') + day.temp_deviation}));
-  }
-  if (cycle) lines.push(t('ask.cycle', {day: cycle.day, phase: t('cycle.phase.' + cycle.phase), next: cycle.nextStart.slice(5).replace('-', '/')}));
-  if (rec) lines.push(t('ask.rec', {head: rec.head, why: rec.reasons.join(t('list.sep'))}));
-  if (dayName) lines.push(t('ask.plan', {day: dayName}));
-  if (last) lines.push(t('ask.last', {text: last}));
-  lines.push(t('ask.q'));
-  return lines.join('\n');
-}
-
 /* 练完点"发给 Claude 分析"：这次每个动作的组 + 训练时间 + Oura + 周期，再请手机上的 Claude 读 Apple Health 这段时间的心率
    （Claude iPhone App 能直接读 Health，所以不经过电脑） */
 export function workoutPrompt({date, dayName, exercises, start, end, day, cycle}) {

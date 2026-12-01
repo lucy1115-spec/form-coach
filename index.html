@@ -797,7 +797,7 @@ import {reviewSet} from "./src/ai.js";
 import {loadLines,platesPerSide,exerciseSpeech,defaultDayId,allVideoIds,matchVideoId,validatePlan,trimForTime,swapExercise,dayTitle,dayTab,recordWorkout,pickDay,FEELS,feelById,setDefaults,suggestNext,sessionRows,adjustStep,restSeconds,planUpdLines} from "./src/plan.js";
 import {t,setLang,getLang,isEn,loc} from "./src/i18n.js";
 import {CLIENT_ID,SCOPE,DRIVE_FOLDER,OURA_FILE,PLAN_UPD_FILE,tokenValid,tokenFrom,ensureFolder,uploadCsv,findFile,createJson,readJson} from "./src/drive.js";
-import {pickToday,recommend,claudePrompt,workoutPrompt,fmtSleep,weekStrength} from "./src/today.js";
+import {pickToday,recommend,workoutPrompt,fmtSleep,weekStrength} from "./src/today.js";
 import {cycleInfo} from "./src/cycle.js";
 import {allMoves,weekKey,buildLineup,swapMove,buildFlow,flowMinutes,segSlots} from "./src/hiit.js";
 const tr=t; // refFrame/liveFrame 的参数 t 是时间，会遮住 t()，那里用 tr()
@@ -1531,7 +1531,7 @@ function renderToday(day,pk,opt={}){
     ${weekBox(trainedToday)}
     <div class="chips">${chips.map(c=>`<span>${esc(c)}</span>`).join('')}</div>
     ${note?`<p class="tmsg">${esc(note)}</p>`:''}
-    ${opt.hiit?`<div class="tbtns"><button class="bigbtn primary" data-act="todayHiit">${t('hiit.start')}</button><button class="bigbtn" data-act="todayAsk">${t('today.ask')}</button></div>`:`<div class="tbtns one"><button class="bigbtn" data-act="todayAsk">${t('today.ask')}</button></div>`}
+    ${opt.hiit?`<div class="tbtns one"><button class="bigbtn primary" data-act="todayHiit">${t('hiit.start')}</button></div>`:''}
     <div class="tfoot"><span>${upd?esc(t('today.updated',{t:upd})):''}</span><span class="tacts">${cyc?'':periodBtn(cyc)}${refresh}</span></div>
   </div></div>`;
   P.todayCtx={day:row,rec,dayName:opt.hiit?loc(opt.hiit,'name'):day?dayTitle(day):'',cycle:cyc};
@@ -1593,14 +1593,6 @@ $('todayBox').addEventListener('click',e=>{
   if(b.dataset.act==='periodStart'||b.dataset.act==='periodUndo')P.phaseOpen=true;
   if(b.dataset.act==='periodUndo'){const d=today();store.set('cycle',store.get('cycle',[]).filter(x=>x!==d));store.set('cyclePending',store.get('cyclePending',[]).filter(x=>x!==d));renderPlan();return}
   if(b.dataset.act==='todayHiit'){startHiit(P.plan);return}
-  if(b.dataset.act==='todayAsk'){
-    const c=P.todayCtx||{};const last=(store.get('workouts',[])).slice(-1)[0];
-    const lastTxt=last&&P.plan?(()=>{const d=P.plan.days.find(x=>x.id===last.dayId);return d?`${last.date.slice(5).replace('-','/')} ${dayTab(d)}`:''})():'';
-    const text=claudePrompt({date:today(),day:c.day,rec:c.rec,dayName:c.dayName,last:lastTxt,cycle:c.cycle||cycleNow()});
-    try{navigator.clipboard&&navigator.clipboard.writeText(text)}catch(err){}
-    window.open('https://claude.ai/new','_blank'); // 同一次点击里打开，iPhone 才不会拦
-    P.ouraMsg=t('today.copied');renderPlan();
-  }
 });
 
 /* ---------- HIIT 日（11/21）：Ultra Fit = 跑步机分段 + BOSU 动作 ----------
