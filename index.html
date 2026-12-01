@@ -625,9 +625,10 @@ body::before{display:none}
 .rv-on [data-rv]:not(.in){opacity:0;transform:translateY(24px) scale(.98)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}.rv-on [data-rv]{opacity:1!important;transform:none!important}}
 /* 备注（12/1）：一行字，点开是输入框 */
-.nt-btn{display:block;align-self:flex-start;text-align:left;width:auto;min-height:44px;margin:4px 0 2px;padding:0 2px;border:0;background:none;color:var(--accent);font:500 16px var(--f-body);cursor:pointer}
 .nt-in{display:block;width:100%;box-sizing:border-box;margin-top:10px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--ink);font:17px/1.45 var(--f-body);padding:10px 12px;resize:none}
-.nt-act{display:flex;justify-content:flex-end}.nt-act .nt-btn{font-weight:600}
+.ntbox .nt-in{margin:2px 0 12px}
+.nt-sum{flex:1;min-width:0;margin:0 16px 0 12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-weight:400;font-size:14px;text-align:right}
+.ntbox[open] .nt-sum{display:none}
 .nt-txt{margin:10px 2px 14px;color:var(--muted);font:15px/1.45 var(--f-body);cursor:pointer;white-space:pre-wrap}
 .es-ex .nt-txt{cursor:default;margin:6px 0}
 .stp b.dec{font-size:32px}
@@ -1798,6 +1799,7 @@ function exCard(ex,num,plan,fromDay,opt={}){
     ${fromDay&&!(ses().sets[ex.id]||[]).length?`<button class="bigbtn ghost" data-act="unextra" data-ex="${esc(ex.id)}">${t('plan.removeExtra')}</button>`:''}
     <div class="ex-actions two"><button class="bigbtn" data-say="${esc(ex.id)}">${ICON.say}<span>${t('plan.say')}</span></button>${firstVid?`<button class="bigbtn" data-play="${esc(firstVid)}" data-ex="${esc(ex.id)}">${ICON.play}<span>${t('plan.watch')}</span></button>`:''}</div>
     <div class="ex-video" hidden></div>
+    ${noteRow(ex.id)}
     ${detail?`<details><summary>${t('plan.details')}</summary>${detail}</details>`:''}
     <details class="more"${P.swapOpen===ex.id?' open':''}><summary>${t('plan.more')}</summary><div class="ex-actions">${swapBtn}${restVids}</div>${swapBox}</details>
   </article>`;
@@ -1855,6 +1857,9 @@ function addBlock(plan,day,extras){
   return `<button class="bigbtn ghost addbtn" data-act="addOpen">${ICON.link}<span>${t('plan.addEx')}</span></button>
     ${P.addOpen?`<div class="addbox"><p class="note">${t('plan.addExNote')}</p>${groups.map(g=>`<div class="addgrp"><span class="k">${esc(dayTab(g.d))}</span>${g.list.map(e=>`<button class="bigbtn" data-act="addEx" data-ex="${esc(e.id)}">${name(e)}</button>`).join('')}</div>`).join('')}</div>`:''}`;
 }
+/* 备注（12/1）：每个动作每天一条，存 fm.session.notes[动作 id]；和"设置 · 动作 · 要点"一样是折叠行，收起时显示第一行 */
+function noteRow(id){const memo=(ses().notes||{})[id]||'';
+  return `<details class="ntbox" data-notebox="${esc(id)}"${P.noteOpen===id?' open':''}><summary>${t('note.label')}<span class="nt-sum">${esc(memo.split('\n')[0])}</span></summary><textarea class="nt-in" data-note="${esc(id)}" rows="2" aria-label="${t('note.label')}">${esc(memo)}</textarea></details>`}
 function logBlock(ex,plan){
   const d=setDefaults(ex),done=ses().sets[ex.id]||[],u=d.unit;
   const dr=P.draft[ex.id]||(P.draft[ex.id]=draftFor(ex));
@@ -1870,16 +1875,11 @@ function logBlock(ex,plan){
   const canEdit=done.some(x=>!x.saved);
   const askFeel=ed<0&&last&&!last.feel;
   const feel=askFeel?`<div class="feel"><p class="q">${t('log.feelQ')}</p><div class="opts">${FEELS.map(f=>`<button data-act="feel" data-feel="${f.id}" data-ex="${esc(ex.id)}"><span>${f.emoji}</span>${t('feel.'+f.id)}</button>`).join('')}</div></div>`:'';
-  // 备注（12/1）：每个动作每天一条，存 fm.session.notes[动作 id]
-  const memo=(ses().notes||{})[ex.id]||'';
-  const note=P.noteEdit===ex.id?`<textarea class="nt-in" data-note="${esc(ex.id)}" rows="2" aria-label="${t('note.label')}">${esc(memo)}</textarea><div class="nt-act"><button class="nt-btn" data-act="noteDone" data-ex="${esc(ex.id)}">${t('note.done')}</button></div>`
-    :memo?`<p class="nt-txt" data-act="noteEdit" data-ex="${esc(ex.id)}" role="button" tabindex="0">${esc(memo)}</p>`
-    :`<button class="nt-btn" data-act="noteEdit" data-ex="${esc(ex.id)}">${t('note.add')}</button>`;
   const prev=store.get('exLast.'+ex.id,null);
   const prevLine=prev&&prev.date!==today()&&prev.next?`<p class="lg-prev">${esc(t('plan.last',{text:`${prev.date.slice(5).replace('-','/')} · ${prev.next}`}))}</p>`:'';
   return `<div class="ex-log" data-log="${esc(ex.id)}">
     <div class="lg-h"><span class="k">${t('log.title')}</span><span class="prog">${t('log.progress',{done:done.length,total})}</span></div>
-    ${prevLine}${rows?`<ol class="lg-rows">${rows}</ol>`:''}${canEdit&&ed<0?`<p class="lg-hint">${t('log.tapEdit')}</p>`:''}${feel}${ed>=0?'':note}
+    ${prevLine}${rows?`<ol class="lg-rows">${rows}</ol>`:''}${canEdit&&ed<0?`<p class="lg-hint">${t('log.tapEdit')}</p>`:''}${feel}
     ${ed>=0?'':`<div class="lg-next"><span class="which">${t('log.setN',{n})}${dr.warm?` · ${t('log.warmTag')}`:''}</span>
       ${stp('w',wLab,dr.w,unitLbl(u))}${plateLine(ex,dr.w,plan.plates)?`<p class="lg-plates">${esc(plateLine(ex,dr.w,plan.plates))}</p>`:''}${stp('r',t('log.reps'),dr.r,'')}</div>
     ${REST.timer&&REST.ex===ex.id?`<div class="lg-rest"><span><small>${t('rest.label')}</small><b data-rest-time></b></span><button data-act="restAdd" data-ex="${esc(ex.id)}">${t('rest.add')}</button><button data-act="restSkip" data-ex="${esc(ex.id)}">${t('rest.skip')}</button></div>`:''}
@@ -1936,8 +1936,6 @@ $('planBody').addEventListener('click',e=>{
     if(a.length>=setDefaults(ex).sets.length){P.focus=null;renderPlan();document.querySelector(`#planBody [data-act="focus"][data-ex="${CSS.escape(id)}"]`)?.scrollIntoView({block:'center',behavior:'smooth'});return}}
   else if(act==='edit'){const i=+b.dataset.i;P.edit=P.edit&&P.edit.ex===id&&P.edit.i===i?null:{ex:id,i}}
   else if(act==='eclose'){P.edit=null}
-  else if(act==='noteEdit'){P.noteEdit=id;rerenderLog(id);const ta=document.querySelector(`[data-note="${CSS.escape(id)}"]`);if(ta){ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)}return}
-  else if(act==='noteDone'){P.noteEdit=null}
   else if(act==='edel'){if(!b.dataset.armed){b.dataset.armed='1';b.textContent=t('end.dropConfirm');return}
     const s=ses(),a=s.sets[id]||[];if(P.edit&&a[P.edit.i]&&!a[P.edit.i].saved)a.splice(P.edit.i,1);if(!a.length)delete s.sets[id];store.set('session',s);P.edit=null;P.draft[id]=draftFor(ex)}
   else if(/^e[wr][+-]$/.test(act)||act==='efeel'){
@@ -1953,7 +1951,10 @@ $('planBody').addEventListener('click',e=>{
   if(['done','undo','edel'].includes(act))noteWorkout();
 });
 // 备注边写边存（不怕没点"完成"就关掉 App）
-$('planBody').addEventListener('input',e=>{const ta=e.target.closest('[data-note]');if(!ta)return;const s=ses();s.notes=s.notes||{};const v=ta.value;if(v.trim())s.notes[ta.dataset.note]=v;else delete s.notes[ta.dataset.note];store.set('session',s)});
+$('planBody').addEventListener('input',e=>{const ta=e.target.closest('[data-note]');if(!ta)return;const s=ses();s.notes=s.notes||{};const v=ta.value;if(v.trim())s.notes[ta.dataset.note]=v;else delete s.notes[ta.dataset.note];store.set('session',s);
+  const sum=ta.closest('details')?.querySelector('.nt-sum');if(sum)sum.textContent=v.split('\n')[0]});
+$('planBody').addEventListener('toggle',e=>{const d=e.target;if(!d.matches||!d.matches('[data-notebox]'))return;
+  if(d.open){P.noteOpen=d.dataset.notebox;const ta=d.querySelector('textarea');ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)}else if(P.noteOpen===d.dataset.notebox)P.noteOpen=null},true);
 /* 今天练了哪一天（组最多的那天）记进 fm.workouts，下次打开 App 按它轮换 */
 function noteWorkout(){
   const s=ses(),count={};let at='';
