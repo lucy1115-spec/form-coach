@@ -1766,7 +1766,7 @@ function exCard(ex,num,plan,fromDay,opt={}){
   const head=`<span class="n">${num?String(num).padStart(2,'0'):t('plan.warm')}</span><h3 class="name">${esc(f('name').replace(/[（(](热身|warm-up)[）)]/i,'').trim())}</h3>${tags.length?`<div class="tags">${tags.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}`;
   return `<article class="ex${opt.focus?' focus':''}" id="ex-${esc(ex.id)}">
     ${opt.focus?`<div class="ex-h tap" data-act="collapse" data-ex="${esc(ex.id)}" role="button" tabindex="0" aria-expanded="true"><div>${head}</div><span class="up" aria-label="${esc(t('plan.collapse'))}">${ICON.chev}</span></div>`:`<div class="ex-h">${head}</div>`}
-    ${f('target')?`<div class="ex-target">${sum?`<span class="v">${esc(sum)}</span><span class="sub">${esc(f('target'))}</span>`:`<span class="k">${t('plan.target')}</span><span class="v">${esc(f('target'))}</span>`}</div>`:''}
+    ${f('target')?`<div class="ex-target">${sum?`<span class="v">${esc(sum)}</span><span class="sub">${esc(f('target'))}</span>`:`<span class="k">${t('plan.target')}</span><span class="sub">${esc(f('target'))}</span>`}</div>`:''}
     ${f('last')?`<p class="last">${esc(t('plan.last',{text:f('last')}))}</p>`:''}
     ${logBlock(ex,plan)}
     ${noteRow(ex.id)}
@@ -1792,9 +1792,12 @@ const unitLbl=u=>u==='level'?(isEn()?'level':'级'):(isEn()?'lb':'磅');
 const wTxt=(u,w)=>w==null?'—':u==='level'?t('log.level',{n:fmtN(w)}):t('log.lb',{n:fmtN(w)});
 /* 目标摘要：正式组都一样时写成"3 × 10 @ 85 磅"；不一样（或读不出）就不写，只显示原文 */
 function targetSum(ex){
-  const d=setDefaults(ex),w=d.sets.filter(x=>!x.warm&&!x.drop),a=w[0];
-  if(!a||a.r==null||w.some(x=>x.w!==a.w||x.r!==a.r||x.rMax!==a.rMax))return '';
-  return `${w.length} × ${a.rMax&&a.rMax!==a.r?`${fmtN(a.r)}–${fmtN(a.rMax)}`:fmtN(a.r)}${a.w!=null?` @ ${wTxt(d.unit,a.w)}`:''}`;
+  // 12/3：每组不一样（臀推机 4 组 + 递减）时按相同的组合并成几段，不再把整段原文当大字
+  const d=setDefaults(ex),w=d.sets.filter(x=>!x.warm);
+  if(!w.length||w.some(x=>x.r==null))return '';
+  const segs=[];
+  for(const x of w){const l=segs[segs.length-1];if(l&&l.w===x.w&&l.r===x.r&&l.rMax===x.rMax&&l.drop===!!x.drop)l.n++;else segs.push({w:x.w,r:x.r,rMax:x.rMax,drop:!!x.drop,n:1})}
+  return segs.map(a=>`${a.drop?t('log.dropTag')+' ':''}${a.n>1?`${a.n} × `:''}${a.rMax&&a.rMax!==a.r?`${fmtN(a.r)}–${fmtN(a.rMax)}`:fmtN(a.r)}${a.w!=null?` @ ${wTxt(d.unit,a.w)}`:''}`).join(' · ');
 }
 /* 杠铃片跟着当前要做的重量算（11/27：原来列的是计划里的重量，和 +/− 调过的对不上） */
 function plateLine(ex,w,plates){
