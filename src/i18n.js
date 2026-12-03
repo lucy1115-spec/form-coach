@@ -259,6 +259,7 @@ const ZH = {
   'plan.gap': v => `离上次训练（${v.day}）只隔了 ${v.h} 小时，不到 48 小时。建议今天休息或做轻量；要练也可以照常记。`,
   // 记一组 / 组间休息 / 结束训练
   'log.title': '记录', 'log.progress': v => `${v.done}/${v.total} 组`, 'log.setN': v => `第 ${v.n} 组`, 'log.warmTag': '热身', 'log.dropTag': '递减',
+  'log.warmFirst': v => `先热身：${v.s}`,
   'log.weight': '重量', 'log.reps': '次数', 'log.level': v => `${v.n} 级`, 'log.lb': v => `${v.n} 磅`, 'log.levelK': '辅助级别',
   'log.done': v => `完成第 ${v.n} 组`, 'log.extra': '再加一组', 'log.feelQ': '这组感觉怎么样？', 'log.undo': '删掉这组', 'log.editDone': '改好了', 'log.savedTag': '已存', 'log.tapEdit': '记错了？点那一组就能改。',
   'feel.easy': '轻松', 'feel.ok': '刚好', 'feel.hard': '吃力', 'feel.fail': '做不完',
@@ -522,6 +523,7 @@ const EN = {
   'plan.gap': v => `Only ${v.h} hours since your last workout (${v.day}) — under 48. Consider resting or going light today; you can still log as usual.`,
   // Set logging / rest / finish workout
   'log.title': 'Log', 'log.progress': v => `${v.done}/${v.total} sets`, 'log.setN': v => `Set ${v.n}`, 'log.warmTag': 'Warm-up', 'log.dropTag': 'Drop set',
+  'log.warmFirst': v => `Warm up first: ${v.s}`,
   'log.weight': 'Weight', 'log.reps': 'Reps', 'log.level': v => `level ${v.n}`, 'log.lb': v => `${v.n} lb`, 'log.levelK': 'Assist level',
   'log.done': v => `Done — set ${v.n}`, 'log.extra': 'Add a set', 'log.feelQ': 'How did that set feel?', 'log.undo': 'Delete this set', 'log.editDone': 'Done', 'log.savedTag': 'Saved', 'log.tapEdit': 'Logged it wrong? Tap the set to fix it.',
   'feel.easy': 'Easy', 'feel.ok': 'Just right', 'feel.hard': 'Hard', 'feel.fail': 'Failed',

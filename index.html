@@ -234,6 +234,7 @@ body.plan-mode .tabbar{display:none}
 .stp button{height:56px;border-radius:13px;border:0;background:var(--sunk);font-size:28px;font-weight:400;color:var(--ink);line-height:1}
 .stp button:active{background:var(--accent-soft)}
 .stp b{text-align:center;font:700 30px/1 var(--f-display);letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lg-warm{margin:4px 0 10px;font-size:16px;color:var(--muted)}
 .win{grid-template-columns:auto minmax(0,1fr) auto;cursor:text}
 .win input{min-width:0;width:100%;height:56px;border:0;border-radius:13px;background:var(--sunk);color:var(--ink);text-align:center;font:700 30px/1 var(--f-num,var(--f-display));font-variant-numeric:tabular-nums;padding:0 8px;-webkit-appearance:none;appearance:none}
 .win input:focus{outline:2px solid var(--accent,currentColor);outline-offset:0}
@@ -1411,7 +1412,7 @@ function renderPlan(){
   // B 版（11/21 用户选的）：只放大正在做的那个动作，其余是"接下来""已完成"清单，点一下切过去
   const items=kept.map(ex=>({ex,from:null})).concat(extras.map(x=>({ex:eff(x.ex),from:x.day})));
   const allItems=items.concat(skipped.map(ex=>({ex,from:null,skipped:true})));
-  const total=ex=>setDefaults(ex).sets.length,doneN=ex=>((s0.sets||{})[ex.id]||[]).length,finished=ex=>doneN(ex)>=total(ex);
+  const total=ex=>logPlan(ex).sets.length,doneN=ex=>((s0.sets||{})[ex.id]||[]).length,finished=ex=>doneN(ex)>=total(ex);
   if(P.focusDay!==day.id){P.focusDay=day.id;P.focus=null}
   // A 版"清单优先"（11/21 用户选的）：不替你选动作，先给完整清单；点哪个，哪个原地展开成记录卡；
   // 最后一组选完感受自动收起，回到清单。P.focus = 展开的动作 id（没有就是 null）
@@ -1796,6 +1797,8 @@ const fmtN=n=>n==null?'—':String(Math.round(n*100)/100);
 const unitLbl=u=>u==='level'?(isEn()?'level':'级'):(isEn()?'lb':'磅');
 const wTxt=(u,w)=>w==null?'—':u==='level'?t('log.level',{n:fmtN(w)}):t('log.lb',{n:fmtN(w)});
 /* 目标摘要：正式组都一样时写成"3 × 10 @ 85 磅"；不一样（或读不出）就不写，只显示原文 */
+/* 12/3 用户：热身组不用记、不选感受，只在记录上面提醒一句 → 记录只算正式组和递减组 */
+function logPlan(ex){const d=setDefaults(ex);return {...d,sets:d.sets.filter(x=>!x.warm),warm:d.sets.filter(x=>x.warm)}}
 function targetSum(ex){
   // 12/3：每组不一样（臀推机 4 组 + 递减）时按相同的组合并成几段，不再把整段原文当大字
   const d=setDefaults(ex),w=d.sets.filter(x=>!x.warm);
@@ -1814,7 +1817,7 @@ function plateLine(ex,w,plates){
 }
 P.draft={};
 function draftFor(ex){
-  const d=setDefaults(ex),done=ses().sets[ex.id]||[],i=done.length;
+  const d=logPlan(ex),done=ses().sets[ex.id]||[],i=done.length;
   const planned=d.sets[Math.min(i,d.sets.length-1)]||{w:null,r:null,warm:false},prev=done[i-1];
   // 计划的组做完了，再加的组照上一组
   if(i>=d.sets.length&&prev)return {w:prev.w,r:prev.r,warm:false,drop:!!prev.drop};
@@ -1857,7 +1860,7 @@ function micStart(id){
 }
 function micMark(){document.querySelectorAll('[data-mic]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mic===MIC.id)))}
 function logBlock(ex,plan){
-  const d=setDefaults(ex),done=ses().sets[ex.id]||[],u=d.unit;
+  const d=logPlan(ex),done=ses().sets[ex.id]||[],u=d.unit;
   const dr=P.draft[ex.id]||(P.draft[ex.id]=draftFor(ex));
   const total=d.sets.length,n=done.length+1,last=done[done.length-1];
   // 已记的组：还没保存的点一下就能改（重量、次数、感受、删除）；已存到 Drive 的锁住
@@ -1877,7 +1880,7 @@ function logBlock(ex,plan){
   const prevLine=prev&&prev.date!==today()&&prev.next?`<p class="lg-prev">${esc(t('plan.last',{text:`${prev.date.slice(5).replace('-','/')} · ${prev.next}`}))}</p>`:'';
   return `<div class="ex-log" data-log="${esc(ex.id)}">
     <div class="lg-h"><span class="k">${t('log.title')}</span><span class="prog">${t('log.progress',{done:done.length,total})}</span></div>
-    ${prevLine}${rows?`<ol class="lg-rows">${rows}</ol>`:''}${canEdit&&ed<0?`<p class="lg-hint">${t('log.tapEdit')}</p>`:''}${feel}
+    ${!done.length&&d.warm.length?`<p class="lg-warm">${esc(t('log.warmFirst',{s:d.warm.map(x=>`${x.w!=null?wTxt(u,x.w)+' × ':''}${fmtN(x.r)}`).join(' · ')}))}</p>`:''}${prevLine}${rows?`<ol class="lg-rows">${rows}</ol>`:''}${canEdit&&ed<0?`<p class="lg-hint">${t('log.tapEdit')}</p>`:''}${feel}
     ${ed>=0?'':`<div class="lg-next"><span class="which">${t('log.setN',{n})}${dr.warm?` · ${t('log.warmTag')}`:''}${dr.drop?` · ${t('log.dropTag')}`:''}</span>
       ${wIn('w',wLab,dr.w,unitLbl(u))}${plateLine(ex,dr.w,plan.plates)?`<p class="lg-plates">${esc(plateLine(ex,dr.w,plan.plates))}</p>`:''}${stp('r',t('log.reps'),dr.r,'')}</div>
     ${REST.timer&&REST.ex===ex.id?`<div class="lg-rest"><span><small>${t('rest.label')}</small><b data-rest-time></b></span><button data-act="restAdd" data-ex="${esc(ex.id)}">${t('rest.add')}</button><button data-act="restSkip" data-ex="${esc(ex.id)}">${t('rest.skip')}</button></div>`:''}
@@ -1896,7 +1899,7 @@ document.addEventListener('change',e=>{const el=e.target.closest&&e.target.close
   else{const s=ses(),x=(s.sets[id]||[])[P.edit&&P.edit.ex===id?P.edit.i:-1];if(!x||x.saved)return;x.w=w;store.set('session',s)}
   rerenderLog(id)});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches&&e.target.matches('input[data-in]'))e.target.blur()});
-function rerenderLog(id){const el=document.querySelector(`[data-log="${CSS.escape(id)}"]`),ex=findEx(id);if(el&&ex){el.outerHTML=logBlock(ex,P.plan);/* 组数做满后，"下一个"变成主按钮 */const nb=document.querySelector(`#ex-${CSS.escape(id)} [data-act="next"]`);if(nb)nb.classList.toggle("primary",(ses().sets[id]||[]).length>=setDefaults(ex).sets.length);/* 底部"结束训练 · 已做 N 组"跟着变 */const eb=document.querySelector('.endbtn'),n=nSets(ses());if(eb){eb.classList.toggle('idle',!n);eb.textContent=n?t('end.btnN',{n}):t('end.btn')}}}
+function rerenderLog(id){const el=document.querySelector(`[data-log="${CSS.escape(id)}"]`),ex=findEx(id);if(el&&ex){el.outerHTML=logBlock(ex,P.plan);/* 组数做满后，"下一个"变成主按钮 */const nb=document.querySelector(`#ex-${CSS.escape(id)} [data-act="next"]`);if(nb)nb.classList.toggle("primary",(ses().sets[id]||[]).length>=logPlan(ex).sets.length);/* 底部"结束训练 · 已做 N 组"跟着变 */const eb=document.querySelector('.endbtn'),n=nSets(ses());if(eb){eb.classList.toggle('idle',!n);eb.textContent=n?t('end.btnN',{n}):t('end.btn')}}}
 $('planBody').addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const act=b.dataset.act,id=b.dataset.ex,ex=id&&findEx(id);
   if(act==='end'){openEnd();return}
@@ -1910,7 +1913,7 @@ $('planBody').addEventListener('click',e=>{
   if(act==='next'){
     // 下一个：按顺序找下一个还没做完的动作（到最后就从头找）
     const day=P.plan.days.find(d=>d.id===P.day),order=day.exercises.map(e=>e.id).concat(((ses().extra||{})[P.day])||[]);
-    const s=ses(),left=order.filter(x=>{const e=findEx(x);return e&&((s.sets[x]||[]).length<setDefaults(e).sets.length)&&x!==id});
+    const s=ses(),left=order.filter(x=>{const e=findEx(x);return e&&((s.sets[x]||[]).length<logPlan(e).sets.length)&&x!==id});
     const after=left.filter(x=>order.indexOf(x)>order.indexOf(id));P.focus=(after[0]||left[0]||null);
     renderPlan();document.querySelector('#planBody .ex.focus, #planBody .alldone')?.scrollIntoView({block:'start',behavior:'smooth'});return}
   if(act==='time'){const s=ses();s.time=s.time||{};s.time[P.day]=Number(b.dataset.min)||null;store.set('session',s);renderPlan();return}
@@ -1933,7 +1936,7 @@ $('planBody').addEventListener('click',e=>{
   if(act==='restAdd'){REST.end+=30000;REST.total+=30;tickRest();return}
   if(act==='restSkip'){stopRest();return}
   if(!ex)return;
-  const d=setDefaults(ex),dr=P.draft[id]||(P.draft[id]=draftFor(ex));
+  const d=logPlan(ex),dr=P.draft[id]||(P.draft[id]=draftFor(ex));
   if(act==='r+'||act==='r-'){dr.r=dr.r==null?10:Math.max(0,dr.r+(act==='r+'?1:-1))}
   else if(act==='done'){
     unlockAudio(); // 休息结束的"嘀"声和语音要在这次点击里先解锁
@@ -1943,7 +1946,7 @@ $('planBody').addEventListener('click',e=>{
   }
   else if(act==='feel'){const s=ses(),a=s.sets[id]||[];if(a.length){a[a.length-1].feel=b.dataset.feel;store.set('session',s)}
     // 这个动作的组做满了：选完感受自动收起，回到清单（A 版）
-    if(a.length>=setDefaults(ex).sets.length){P.focus=null;renderPlan();document.querySelector(`#planBody [data-act="focus"][data-ex="${CSS.escape(id)}"]`)?.scrollIntoView({block:'center',behavior:'smooth'});return}}
+    if(a.length>=logPlan(ex).sets.length){P.focus=null;renderPlan();document.querySelector(`#planBody [data-act="focus"][data-ex="${CSS.escape(id)}"]`)?.scrollIntoView({block:'center',behavior:'smooth'});return}}
   else if(act==='edit'){const i=+b.dataset.i;P.edit=P.edit&&P.edit.ex===id&&P.edit.i===i?null:{ex:id,i}}
   else if(act==='eclose'){P.edit=null}
   else if(act==='edel'){if(!b.dataset.armed){b.dataset.armed='1';b.textContent=t('end.dropConfirm');return}
