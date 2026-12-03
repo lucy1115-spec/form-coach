@@ -1921,7 +1921,7 @@ $('planBody').addEventListener('click',e=>{
   else if(act==='done'){
     unlockAudio(); // 休息结束的"嘀"声和语音要在这次点击里先解锁
     const s=ses();(s.sets[id]=s.sets[id]||[]).push({w:dr.w,r:dr.r,warm:dr.warm,...(dr.drop?{drop:true}:{}),feel:null,day:P.day,at:new Date().toISOString(),...(ex.swapped?{name:ex.name,from:ex.swappedFrom}:{})});store.set('session',s);
-    P.edit=null;P.draft[id]=draftFor(ex);if(!P.draft[id].drop)startRest(restSeconds(ex),id); // 下一组是递减组：卸片马上接着做，不休息
+    P.edit=null;P.draft[id]=draftFor(ex);if(P.draft[id].drop){if(REST.timer)stopRest()}else startRest(restSeconds(ex),id); // 下一组是递减组：卸片马上接着做，不休息
     if(s.sets[id].length===1){const c=document.getElementById('ex-'+id);c?.querySelectorAll('[data-act="swapOpen"],[data-act="unswap"],[data-act="unextra"],.swapbox').forEach(x=>x.remove())} // 第一组记下后，换动作 / 移除的按钮收起
   }
   else if(act==='feel'){const s=ses(),a=s.sets[id]||[];if(a.length){a[a.length-1].feel=b.dataset.feel;store.set('session',s)}
