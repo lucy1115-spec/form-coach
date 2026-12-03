@@ -166,7 +166,7 @@ export function parseTarget(text) {
 }
 
 export function setDefaults(ex) {
-  if (ex && ex.log && Array.isArray(ex.log.sets)) return {unit: ex.log.unit || 'lb', sets: ex.log.sets.map(x => ({warm: !!x.warm, w: num(x.w), r: num(x.r), rMax: num(x.rMax) ?? num(x.r)}))};
+  if (ex && ex.log && Array.isArray(ex.log.sets)) return {unit: ex.log.unit || 'lb', sets: ex.log.sets.map(x => ({warm: !!x.warm, ...(x.drop ? {drop: true} : {}), w: num(x.w), r: num(x.r), rMax: num(x.rMax) ?? num(x.r)}))};
   const d = parseTarget(ex && ex.target);
   // 杠铃热身没写重量：空杆
   if (ex && ex.load && ex.load.kind === 'barbell') for (const x of d.sets) if (x.warm && x.w == null) x.w = ex.load.bar ?? 35;
@@ -190,14 +190,15 @@ export function adjustStep(unit, kind) {
 /* 休息多久（秒）：杠铃 / 史密斯 2 分钟，其他 75 秒 */
 export const restSeconds = ex => (ex && ex.load && (ex.load.kind === 'barbell' || ex.load.kind === 'smith') ? 120 : 75);
 
-/* 下次建议（双重进阶）。done = 这次记的组 [{warm, w, r, feel}]，plan = setDefaults 的结果。
+/* 下次建议（双重进阶）。done = 这次记的组 [{warm, drop, w, r, feel}]，plan = setDefaults 的结果。
+   递减组（drop，12/3 臀推机：100 磅做完卸到 70 磅接着做）和热身一样不算进加重判断。
    - 组数没做完、有一组"做不完"、或次数没到下限 → 保持
    - 正式组都做到上限、感受都是轻松或刚好 → 加重（级别：试更难一级）；计划写了不加重 → 保持
    - 其他 → 保持重量，争取多做 1 次 */
 export function suggestNext(ex, done, plan = setDefaults(ex), {noIncrease = false} = {}) {
-  const work = (done || []).filter(x => !x.warm && x.r != null);
+  const work = (done || []).filter(x => !x.warm && !x.drop && x.r != null);
   if (!work.length) return null;
-  const tgt = plan.sets.filter(x => !x.warm);
+  const tgt = plan.sets.filter(x => !x.warm && !x.drop);
   // 第 i 个正式组和计划里第 i 个正式组比（多做的组按最后一组算）
   const tg = i => tgt[Math.min(i, tgt.length - 1)] || {};
   const ws = work.map(x => x.w).filter(x => x != null), wTop = ws.length ? Math.max(...ws) : null;
@@ -232,7 +233,7 @@ export function sessionRows(session, plan) {
     const memo = ((session.notes || {})[exId] || '').trim();
     for (const [i, x] of sets.entries()) {
       const f = feelById(x.feel);
-      const note = [x.warm ? '热身' : '', x.name && x.from ? `替代${x.from}` : '', unit === 'level' && x.w != null ? `${x.w} 级` : '', f ? `${f.emoji} ${FEEL_ZH[f.id]}` : '', x.note || '', i === 0 && memo ? `备注：${memo.replace(/[\r\n]+/g, ' ')}` : ''].filter(Boolean).join('；');
+      const note = [x.warm ? '热身' : '', x.drop ? '递减' : '', x.name && x.from ? `替代${x.from}` : '', unit === 'level' && x.w != null ? `${x.w} 级` : '', f ? `${f.emoji} ${FEEL_ZH[f.id]}` : '', x.note || '', i === 0 && memo ? `备注：${memo.replace(/[\r\n]+/g, ' ')}` : ''].filter(Boolean).join('；');
       // 训练日写这一组实际练的那天（从别的训练日加进来的动作也算今天的训练日）
       const done = x.day && plan.days.find(d => d.id === x.day);
       rows.push({date: session.date, session: done ? done.name : hit ? hit.d.name : '', exercise: x.name || (hit ? hit.e.name : exId), sets: 1, reps: x.r ?? '',

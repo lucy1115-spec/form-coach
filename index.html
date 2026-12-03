@@ -1792,7 +1792,7 @@ const unitLbl=u=>u==='level'?(isEn()?'level':'级'):(isEn()?'lb':'磅');
 const wTxt=(u,w)=>w==null?'—':u==='level'?t('log.level',{n:fmtN(w)}):t('log.lb',{n:fmtN(w)});
 /* 目标摘要：正式组都一样时写成"3 × 10 @ 85 磅"；不一样（或读不出）就不写，只显示原文 */
 function targetSum(ex){
-  const d=setDefaults(ex),w=d.sets.filter(x=>!x.warm),a=w[0];
+  const d=setDefaults(ex),w=d.sets.filter(x=>!x.warm&&!x.drop),a=w[0];
   if(!a||a.r==null||w.some(x=>x.w!==a.w||x.r!==a.r||x.rMax!==a.rMax))return '';
   return `${w.length} × ${a.rMax&&a.rMax!==a.r?`${fmtN(a.r)}–${fmtN(a.rMax)}`:fmtN(a.r)}${a.w!=null?` @ ${wTxt(d.unit,a.w)}`:''}`;
 }
@@ -1809,11 +1809,11 @@ function draftFor(ex){
   const d=setDefaults(ex),done=ses().sets[ex.id]||[],i=done.length;
   const planned=d.sets[Math.min(i,d.sets.length-1)]||{w:null,r:null,warm:false},prev=done[i-1];
   // 计划的组做完了，再加的组照上一组
-  if(i>=d.sets.length&&prev)return {w:prev.w,r:prev.r,warm:false};
+  if(i>=d.sets.length&&prev)return {w:prev.w,r:prev.r,warm:false,drop:!!prev.drop};
   // 上一组用户改了重量（和计划里那一组不一样），这一组沿用改过的；否则按计划（比如引体 7 级、6 级、6 级）
   const pp=d.sets[i-1];
-  const w=prev&&pp&&!!prev.warm===!!planned.warm&&prev.w!==pp.w?prev.w:planned.w;
-  return {w,r:planned.r,warm:!!planned.warm};
+  const w=prev&&pp&&!!prev.warm===!!planned.warm&&!!prev.drop===!!planned.drop&&prev.w!==pp.w?prev.w:planned.w;
+  return {w,r:planned.r,warm:!!planned.warm,drop:!!planned.drop};
 }
 /* 今天从别的训练日加进来的动作（只在今天有效，存在 fm.session.extra[训练日 id]）。
    11/20 用户：上肢日机器没空，就在下肢日补做肩推和飞鸟 */
@@ -1859,7 +1859,7 @@ function logBlock(ex,plan){
   const editBox=x=>`<li class="lg-edit"><div class="lg-next">${stp('ew',wLab,x.w,unitLbl(u))}${stp('er',t('log.reps'),x.r,'')}</div>
     <div class="opts">${FEELS.map(f=>`<button data-act="efeel" data-feel="${f.id}" data-ex="${esc(ex.id)}" aria-pressed="${x.feel===f.id}"><span>${f.emoji}</span>${t('feel.'+f.id)}</button>`).join('')}</div>
     <div class="ed-acts"><button class="bigbtn primary" data-act="eclose" data-ex="${esc(ex.id)}">${t('log.editDone')}</button><button class="bigbtn" data-act="edel" data-ex="${esc(ex.id)}">${t('log.undo')}</button></div></li>`;
-  const rows=done.map((x,i)=>`<li${x.saved?' class="saved"':` data-act="edit" data-ex="${esc(ex.id)}" data-i="${i}"${i===ed?' class="on"':''}`}><span class="i">${i+1}</span><span>${esc(wTxt(u,x.w))} × ${fmtN(x.r)}${x.warm?`<small>${t('log.warmTag')}</small>`:''}${x.saved?`<small>${t('log.savedTag')}</small>`:''}</span><span class="fe">${x.feel?feelById(x.feel).emoji:''}</span><span class="chev">${x.saved?'':'›'}</span></li>${i===ed?editBox(x):''}`).join('');
+  const rows=done.map((x,i)=>`<li${x.saved?' class="saved"':` data-act="edit" data-ex="${esc(ex.id)}" data-i="${i}"${i===ed?' class="on"':''}`}><span class="i">${i+1}</span><span>${esc(wTxt(u,x.w))} × ${fmtN(x.r)}${x.warm?`<small>${t('log.warmTag')}</small>`:''}${x.drop?`<small>${t('log.dropTag')}</small>`:''}${x.saved?`<small>${t('log.savedTag')}</small>`:''}</span><span class="fe">${x.feel?feelById(x.feel).emoji:''}</span><span class="chev">${x.saved?'':'›'}</span></li>${i===ed?editBox(x):''}`).join('');
   const canEdit=done.some(x=>!x.saved);
   const askFeel=ed<0&&last&&!last.feel;
   const feel=askFeel?`<div class="feel"><p class="q">${t('log.feelQ')}</p><div class="opts">${FEELS.map(f=>`<button data-act="feel" data-feel="${f.id}" data-ex="${esc(ex.id)}"><span>${f.emoji}</span>${t('feel.'+f.id)}</button>`).join('')}</div></div>`:'';
@@ -1868,7 +1868,7 @@ function logBlock(ex,plan){
   return `<div class="ex-log" data-log="${esc(ex.id)}">
     <div class="lg-h"><span class="k">${t('log.title')}</span><span class="prog">${t('log.progress',{done:done.length,total})}</span></div>
     ${prevLine}${rows?`<ol class="lg-rows">${rows}</ol>`:''}${canEdit&&ed<0?`<p class="lg-hint">${t('log.tapEdit')}</p>`:''}${feel}
-    ${ed>=0?'':`<div class="lg-next"><span class="which">${t('log.setN',{n})}${dr.warm?` · ${t('log.warmTag')}`:''}</span>
+    ${ed>=0?'':`<div class="lg-next"><span class="which">${t('log.setN',{n})}${dr.warm?` · ${t('log.warmTag')}`:''}${dr.drop?` · ${t('log.dropTag')}`:''}</span>
       ${stp('w',wLab,dr.w,unitLbl(u))}${plateLine(ex,dr.w,plan.plates)?`<p class="lg-plates">${esc(plateLine(ex,dr.w,plan.plates))}</p>`:''}${stp('r',t('log.reps'),dr.r,'')}</div>
     ${REST.timer&&REST.ex===ex.id?`<div class="lg-rest"><span><small>${t('rest.label')}</small><b data-rest-time></b></span><button data-act="restAdd" data-ex="${esc(ex.id)}">${t('rest.add')}</button><button data-act="restSkip" data-ex="${esc(ex.id)}">${t('rest.skip')}</button></div>`:''}
     <button class="bigbtn ${done.length>=total?'ghost':'primary'}" data-act="done" data-ex="${esc(ex.id)}">${done.length>=total?t('log.extra'):t('log.done',{n})}</button>`}
@@ -1920,8 +1920,8 @@ $('planBody').addEventListener('click',e=>{
   else if(act==='r+'||act==='r-'){dr.r=dr.r==null?10:Math.max(0,dr.r+(act==='r+'?1:-1))}
   else if(act==='done'){
     unlockAudio(); // 休息结束的"嘀"声和语音要在这次点击里先解锁
-    const s=ses();(s.sets[id]=s.sets[id]||[]).push({w:dr.w,r:dr.r,warm:dr.warm,feel:null,day:P.day,at:new Date().toISOString(),...(ex.swapped?{name:ex.name,from:ex.swappedFrom}:{})});store.set('session',s);
-    P.edit=null;P.draft[id]=draftFor(ex);startRest(restSeconds(ex),id);
+    const s=ses();(s.sets[id]=s.sets[id]||[]).push({w:dr.w,r:dr.r,warm:dr.warm,...(dr.drop?{drop:true}:{}),feel:null,day:P.day,at:new Date().toISOString(),...(ex.swapped?{name:ex.name,from:ex.swappedFrom}:{})});store.set('session',s);
+    P.edit=null;P.draft[id]=draftFor(ex);if(!P.draft[id].drop)startRest(restSeconds(ex),id); // 下一组是递减组：卸片马上接着做，不休息
     if(s.sets[id].length===1){const c=document.getElementById('ex-'+id);c?.querySelectorAll('[data-act="swapOpen"],[data-act="unswap"],[data-act="unextra"],.swapbox').forEach(x=>x.remove())} // 第一组记下后，换动作 / 移除的按钮收起
   }
   else if(act==='feel'){const s=ses(),a=s.sets[id]||[];if(a.length){a[a.length-1].feel=b.dataset.feel;store.set('session',s)}
@@ -1977,7 +1977,7 @@ function exSummary(s){
   const out=[];
   for(const [id,sets] of Object.entries(s.sets||{})){const ex=findEx(id);if(!ex||!sets.length)continue;const u=setDefaults(ex).unit;
     const nx=suggestNext(ex,sets,undefined,{noIncrease:(cycleNow()||{}).phase==='pms'});
-    out.push({id,ex,sets,note:((s.notes||{})[id]||'').trim(),next:nx&&nx.text,line:sets.map(x=>`${x.warm?t('log.warmTag')+' ':''}${wTxt(u,x.w)} × ${fmtN(x.r)}${x.feel?' '+feelById(x.feel).emoji:''}`).join(' · ')})}
+    out.push({id,ex,sets,note:((s.notes||{})[id]||'').trim(),next:nx&&nx.text,line:sets.map(x=>`${x.warm?t('log.warmTag')+' ':''}${x.drop?t('log.dropTag')+' ':''}${wTxt(u,x.w)} × ${fmtN(x.r)}${x.feel?' '+feelById(x.feel).emoji:''}`).join(' · ')})}
   return out;
 }
 function openEnd(){
@@ -2007,7 +2007,7 @@ function openEnd(){
       else setStatus($('endStatus'),t('end.cancel'),'err');
       return}
     const now=ses();for(const a of Object.values(now.sets))for(const x of a)x.saved=true;store.set('session',now);
-    for(const x of exSummary(now))if(!x.ex.swapped)store.set('exLast.'+x.id,{date:now.date,next:x.next,sets:x.sets.map(({w,r,warm,feel})=>({w,r,warm,feel}))});
+    for(const x of exSummary(now))if(!x.ex.swapped)store.set('exLast.'+x.id,{date:now.date,next:x.next,sets:x.sets.map(({w,r,warm,drop,feel})=>({w,r,warm,drop,feel}))});
     setStatus($('endStatus'),res.how==='drive'?t('end.savedDrive',{folder:DRIVE_FOLDER}):res.how==='share'?t('end.saved'):t('end.downloaded'),'ok');sv.remove();
   };
 }

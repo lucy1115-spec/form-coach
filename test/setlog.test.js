@@ -112,3 +112,15 @@ test('计划更新卡片：目标逐条写，"上次"只说几个，动作说明
   ]);
   assert.deepEqual(lines, ['宽握坐姿划船：3 × 12 @ 52.5 磅 → 3 × 12 @ 55 磅', '新加：新动作', '动作说明有改动：器械肩推', '2 个动作的"上次"也更新了']);
 });
+
+test('递减组：log 里的 drop 保留；不算进加重判断；CSV note 写递减', () => {
+  const ex = {id: 'gd', name: '臀推机', target: 'x', log: {unit: 'lb', sets: [{w: 50, r: 10, warm: true}, {w: 100, r: 12}, {w: 100, r: 12, rMax: 15}, {w: 70, r: 8, rMax: 12, drop: true}]}};
+  const d = setDefaults(ex);
+  assert.equal(d.sets[3].drop, true);
+  assert.equal(d.sets[1].drop, undefined);
+  const done = [{w: 50, r: 10, warm: true}, {w: 100, r: 12, feel: 'ok'}, {w: 100, r: 15, feel: 'ok'}, {w: 70, r: 3, drop: true, feel: 'fail'}];
+  assert.equal(suggestNext(ex, done, d).kind, 'up'); // 递减组做到力竭不影响加重
+  const rows = sessionRows({date: '2026-12-03', sets: {gd: done}}, {days: [{id: 'thu', name: '周四', exercises: [ex]}]});
+  assert.match(rows[3].note, /^递减/);
+  assert.equal(rows[3].weight_lb, 70);
+});
