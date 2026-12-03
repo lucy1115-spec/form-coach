@@ -1800,7 +1800,7 @@ const wTxt=(u,w)=>w==null?'—':u==='level'?t('log.level',{n:fmtN(w)}):t('log.lb
 /* 12/3 用户：热身组不用记、不选感受，只在记录上面提醒一句 → 记录只算正式组和递减组 */
 function logPlan(ex){const d=setDefaults(ex);return {...d,sets:d.sets.filter(x=>!x.warm),warm:d.sets.filter(x=>x.warm)}}
 function targetSum(ex){
-  // 12/3：每组不一样（臀推机 4 组 + 递减）时按相同的组合并成几段，不再把整段原文当大字
+  // 12/3：每组不一样（比如几组正式组 + 递减组）时按相同的组合并成几段，不再把整段原文当大字
   const d=setDefaults(ex),w=d.sets.filter(x=>!x.warm);
   if(!w.length||w.some(x=>x.r==null))return '';
   const segs=[];
