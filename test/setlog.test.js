@@ -116,3 +116,10 @@ test('递减组：log 里的 drop 保留；不算进加重判断；CSV note 写�
   assert.match(rows[3].note, /^递减/);
   assert.equal(rows[3].weight_lb, 70);
 });
+
+test('计划里写了 step 就按它加重', () => {
+  const ex = {target: '3 × 10 @ 50 磅', step: 10};
+  const done = [1, 2, 3].map(() => ({w: 50, r: 10, feel: 'ok'}));
+  assert.equal(suggestNext(ex, done).w, 60);
+  assert.equal(suggestNext({target: '3 × 10 @ 50 磅'}, done).w, 55);
+});

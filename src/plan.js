@@ -195,7 +195,7 @@ export function suggestNext(ex, done, plan = setDefaults(ex), {noIncrease = fals
   // 第 i 个正式组和计划里第 i 个正式组比（多做的组按最后一组算）
   const tg = i => tgt[Math.min(i, tgt.length - 1)] || {};
   const ws = work.map(x => x.w).filter(x => x != null), wTop = ws.length ? Math.max(...ws) : null;
-  const unit = plan.unit, step = weightStep(unit, wTop, ex && ex.load && ex.load.kind);
+  const unit = plan.unit, step = (ex && ex.step) || weightStep(unit, wTop, ex && ex.load && ex.load.kind); // 12/3：每台机器档位不一样，计划里可以给动作写 step
   const fmt = v => (v == null ? '' : unit === 'level' ? t('log.level', {n: v}) : t('log.lb', {n: v}));
   // 辅助级别每组可能不同（7 级、6 级、6 级）：保持时按顺序列出用过的级别
   const held = unit === 'level' && new Set(ws).size > 1 ? [...new Set(ws)].map(fmt).join(' / ') : fmt(wTop);
