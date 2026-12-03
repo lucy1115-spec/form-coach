@@ -234,6 +234,11 @@ body.plan-mode .tabbar{display:none}
 .stp button{height:56px;border-radius:13px;border:0;background:var(--sunk);font-size:28px;font-weight:400;color:var(--ink);line-height:1}
 .stp button:active{background:var(--accent-soft)}
 .stp b{text-align:center;font:700 30px/1 var(--f-display);letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.win{grid-template-columns:auto minmax(0,1fr) auto;cursor:text}
+.win input{min-width:0;width:100%;height:56px;border:0;border-radius:13px;background:var(--sunk);color:var(--ink);text-align:center;font:700 30px/1 var(--f-num,var(--f-display));font-variant-numeric:tabular-nums;padding:0 8px;-webkit-appearance:none;appearance:none}
+.win input:focus{outline:2px solid var(--accent,currentColor);outline-offset:0}
+.win small{font-size:14px;font-weight:600;color:var(--muted);padding:0 6px 0 2px}
+.lg-edit .win input{height:50px;font-size:26px}
 .stp b small{font-size:14px;font-weight:600;color:var(--muted);margin-left:3px;letter-spacing:0}
 .ex-log .bigbtn.primary{min-height:64px;font-size:19px}
 .ex-log .bigbtn.ghost{min-height:52px}
@@ -795,7 +800,7 @@ import {PoseLandmarker,FilesetResolver} from "https://cdn.jsdelivr.net/npm/@medi
 import {SIDES,METRICS,mname,Tracker,RepCounter,analyzeReference,compareRep,fmtVal,median,summarizeSet,formNote,trainingLogRow,TRAINING_LOG_HEADER} from "./src/engine.js";
 import {PRESETS} from "./src/presets.js";
 import {reviewSet} from "./src/ai.js";
-import {loadLines,platesPerSide,exerciseSpeech,defaultDayId,allVideoIds,matchVideoId,validatePlan,trimForTime,swapExercise,dayTitle,dayTab,recordWorkout,pickDay,FEELS,feelById,setDefaults,suggestNext,sessionRows,adjustStep,restSeconds,planUpdLines} from "./src/plan.js";
+import {loadLines,platesPerSide,exerciseSpeech,defaultDayId,allVideoIds,matchVideoId,validatePlan,trimForTime,swapExercise,dayTitle,dayTab,recordWorkout,pickDay,FEELS,feelById,setDefaults,suggestNext,sessionRows,restSeconds,planUpdLines} from "./src/plan.js";
 import {t,setLang,getLang,isEn,loc} from "./src/i18n.js";
 import {CLIENT_ID,SCOPE,DRIVE_FOLDER,OURA_FILE,PLAN_UPD_FILE,tokenValid,tokenFrom,ensureFolder,uploadCsv,findFile,createJson,readJson} from "./src/drive.js";
 import {pickToday,recommend,workoutPrompt,fmtSleep,weekStrength} from "./src/today.js";
@@ -1858,8 +1863,10 @@ function logBlock(ex,plan){
   // 已记的组：还没保存的点一下就能改（重量、次数、感受、删除）；已存到 Drive 的锁住
   const ed=P.edit&&P.edit.ex===ex.id&&done[P.edit.i]?P.edit.i:-1;
   const stp=(k,lab,val,unit)=>`<div class="stp"><span class="lab">${lab}</span><button data-act="${k}-" data-ex="${esc(ex.id)}" aria-label="−">−</button><b${val!=null&&val%1?' class="dec"':''}>${fmtN(val)}${unit&&val!=null?`<small>${unit}</small>`:''}</b><button data-act="${k}+" data-ex="${esc(ex.id)}" aria-label="+">+</button></div>`;
+  // 12/3 用户：重量加减太啰嗦 → 点数字直接输入（数字键盘），次数还用 +/−
+  const wIn=(k,lab,val,unit)=>`<label class="stp win"><span class="lab">${lab}</span><input type="text" inputmode="decimal" enterkeyhint="done" data-in="${k}" data-ex="${esc(ex.id)}" value="${val==null?'':fmtN(val)}" placeholder="—" aria-label="${esc(lab)}">${unit?`<small>${unit}</small>`:''}</label>`;
   const wLab=u==='level'?t('log.levelK'):t('log.weight');
-  const editBox=x=>`<li class="lg-edit"><div class="lg-next">${stp('ew',wLab,x.w,unitLbl(u))}${stp('er',t('log.reps'),x.r,'')}</div>
+  const editBox=x=>`<li class="lg-edit"><div class="lg-next">${wIn('ew',wLab,x.w,unitLbl(u))}${stp('er',t('log.reps'),x.r,'')}</div>
     <div class="opts">${FEELS.map(f=>`<button data-act="efeel" data-feel="${f.id}" data-ex="${esc(ex.id)}" aria-pressed="${x.feel===f.id}"><span>${f.emoji}</span>${t('feel.'+f.id)}</button>`).join('')}</div>
     <div class="ed-acts"><button class="bigbtn primary" data-act="eclose" data-ex="${esc(ex.id)}">${t('log.editDone')}</button><button class="bigbtn" data-act="edel" data-ex="${esc(ex.id)}">${t('log.undo')}</button></div></li>`;
   const rows=done.map((x,i)=>`<li${x.saved?' class="saved"':` data-act="edit" data-ex="${esc(ex.id)}" data-i="${i}"${i===ed?' class="on"':''}`}><span class="i">${i+1}</span><span>${esc(wTxt(u,x.w))} × ${fmtN(x.r)}${x.warm?`<small>${t('log.warmTag')}</small>`:''}${x.drop?`<small>${t('log.dropTag')}</small>`:''}${x.saved?`<small>${t('log.savedTag')}</small>`:''}</span><span class="fe">${x.feel?feelById(x.feel).emoji:''}</span><span class="chev">${x.saved?'':'›'}</span></li>${i===ed?editBox(x):''}`).join('');
@@ -1872,7 +1879,7 @@ function logBlock(ex,plan){
     <div class="lg-h"><span class="k">${t('log.title')}</span><span class="prog">${t('log.progress',{done:done.length,total})}</span></div>
     ${prevLine}${rows?`<ol class="lg-rows">${rows}</ol>`:''}${canEdit&&ed<0?`<p class="lg-hint">${t('log.tapEdit')}</p>`:''}${feel}
     ${ed>=0?'':`<div class="lg-next"><span class="which">${t('log.setN',{n})}${dr.warm?` · ${t('log.warmTag')}`:''}${dr.drop?` · ${t('log.dropTag')}`:''}</span>
-      ${stp('w',wLab,dr.w,unitLbl(u))}${plateLine(ex,dr.w,plan.plates)?`<p class="lg-plates">${esc(plateLine(ex,dr.w,plan.plates))}</p>`:''}${stp('r',t('log.reps'),dr.r,'')}</div>
+      ${wIn('w',wLab,dr.w,unitLbl(u))}${plateLine(ex,dr.w,plan.plates)?`<p class="lg-plates">${esc(plateLine(ex,dr.w,plan.plates))}</p>`:''}${stp('r',t('log.reps'),dr.r,'')}</div>
     ${REST.timer&&REST.ex===ex.id?`<div class="lg-rest"><span><small>${t('rest.label')}</small><b data-rest-time></b></span><button data-act="restAdd" data-ex="${esc(ex.id)}">${t('rest.add')}</button><button data-act="restSkip" data-ex="${esc(ex.id)}">${t('rest.skip')}</button></div>`:''}
     <button class="bigbtn ${done.length>=total?'ghost':'primary'}" data-act="done" data-ex="${esc(ex.id)}">${done.length>=total?t('log.extra'):t('log.done',{n})}</button>`}
   </div>`;
@@ -1881,6 +1888,14 @@ function rawEx(id){for(const d of (P.plan?P.plan.days:[])){const e=d.exercises.f
 /* 今天换过的动作（fm.session.swap[动作 id] = {name, target, en}）用替代动作；其他照计划 */
 function eff(ex){const sw=ex&&(ses().swap||{})[ex.id];return sw?swapExercise(ex,sw):ex}
 function findEx(id){const e=rawEx(id);return e?eff(e):null}
+/* 手动输入重量：输完（收起键盘 / 点别处）才存，打字时不重画，否则键盘会收起 */
+document.addEventListener('change',e=>{const el=e.target.closest&&e.target.closest('input[data-in]');if(!el)return;
+  const id=el.dataset.ex,ex=findEx(id);if(!ex)return;const v=el.value.trim().replace(',','.'),w=v===''?null:Number(v);
+  if(w!=null&&!(w>=0&&w<2000)){rerenderLog(id);return}
+  if(el.dataset.in==='w'){(P.draft[id]||(P.draft[id]=draftFor(ex))).w=w}
+  else{const s=ses(),x=(s.sets[id]||[])[P.edit&&P.edit.ex===id?P.edit.i:-1];if(!x||x.saved)return;x.w=w;store.set('session',s)}
+  rerenderLog(id)});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches&&e.target.matches('input[data-in]'))e.target.blur()});
 function rerenderLog(id){const el=document.querySelector(`[data-log="${CSS.escape(id)}"]`),ex=findEx(id);if(el&&ex){el.outerHTML=logBlock(ex,P.plan);/* 组数做满后，"下一个"变成主按钮 */const nb=document.querySelector(`#ex-${CSS.escape(id)} [data-act="next"]`);if(nb)nb.classList.toggle("primary",(ses().sets[id]||[]).length>=setDefaults(ex).sets.length);/* 底部"结束训练 · 已做 N 组"跟着变 */const eb=document.querySelector('.endbtn'),n=nSets(ses());if(eb){eb.classList.toggle('idle',!n);eb.textContent=n?t('end.btnN',{n}):t('end.btn')}}}
 $('planBody').addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const act=b.dataset.act,id=b.dataset.ex,ex=id&&findEx(id);
@@ -1919,8 +1934,7 @@ $('planBody').addEventListener('click',e=>{
   if(act==='restSkip'){stopRest();return}
   if(!ex)return;
   const d=setDefaults(ex),dr=P.draft[id]||(P.draft[id]=draftFor(ex));
-  if(act==='w+'||act==='w-'){const st=adjustStep(d.unit,ex.load&&ex.load.kind);dr.w=dr.w==null?(d.unit==='level'?5:10):Math.max(0,Math.round((dr.w+(act==='w+'?st:-st))*100)/100)}
-  else if(act==='r+'||act==='r-'){dr.r=dr.r==null?10:Math.max(0,dr.r+(act==='r+'?1:-1))}
+  if(act==='r+'||act==='r-'){dr.r=dr.r==null?10:Math.max(0,dr.r+(act==='r+'?1:-1))}
   else if(act==='done'){
     unlockAudio(); // 休息结束的"嘀"声和语音要在这次点击里先解锁
     const s=ses();(s.sets[id]=s.sets[id]||[]).push({w:dr.w,r:dr.r,warm:dr.warm,...(dr.drop?{drop:true}:{}),feel:null,day:P.day,at:new Date().toISOString(),...(ex.swapped?{name:ex.name,from:ex.swappedFrom}:{})});store.set('session',s);
@@ -1934,10 +1948,9 @@ $('planBody').addEventListener('click',e=>{
   else if(act==='eclose'){P.edit=null}
   else if(act==='edel'){if(!b.dataset.armed){b.dataset.armed='1';b.textContent=t('end.dropConfirm');return}
     const s=ses(),a=s.sets[id]||[];if(P.edit&&a[P.edit.i]&&!a[P.edit.i].saved)a.splice(P.edit.i,1);if(!a.length)delete s.sets[id];store.set('session',s);P.edit=null;P.draft[id]=draftFor(ex)}
-  else if(/^e[wr][+-]$/.test(act)||act==='efeel'){
+  else if(/^er[+-]$/.test(act)||act==='efeel'){
     const s=ses(),x=(s.sets[id]||[])[P.edit&&P.edit.ex===id?P.edit.i:-1];if(!x||x.saved)return;
     if(act==='efeel')x.feel=b.dataset.feel;
-    else if(act[1]==='w'){const st=adjustStep(d.unit,ex.load&&ex.load.kind);x.w=x.w==null?(d.unit==='level'?5:10):Math.max(0,Math.round((x.w+(act[2]==='+'?st:-st))*100)/100)}
     else x.r=x.r==null?10:Math.max(0,x.r+(act[2]==='+'?1:-1));
     store.set('session',s);
   }

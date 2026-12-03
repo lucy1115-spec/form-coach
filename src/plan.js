@@ -180,13 +180,6 @@ export function weightStep(unit, w, kind) {
   return w != null && w < 25 ? 2.5 : 5;
 }
 
-/* +/− 每点一下调多少（12/1 用户：绳索 / 器械要能记 52.5）：级别 1，杠铃 / 史密斯 5 磅，其他 2.5 磅。
-   下次建议加多少还是看 weightStep */
-export function adjustStep(unit, kind) {
-  if (unit === 'level') return 1;
-  return kind === 'barbell' || kind === 'smith' ? 5 : 2.5;
-}
-
 /* 休息多久（秒）：杠铃 / 史密斯 2 分钟，其他 75 秒 */
 export const restSeconds = ex => (ex && ex.load && (ex.load.kind === 'barbell' || ex.load.kind === 'smith') ? 120 : 75);
 

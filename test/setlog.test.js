@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {setLang} from '../src/i18n.js';
-import {parseTarget, setDefaults, suggestNext, sessionRows, weightStep, adjustStep, restSeconds, FEELS} from '../src/plan.js';
+import {parseTarget, setDefaults, suggestNext, sessionRows, weightStep, restSeconds, FEELS} from '../src/plan.js';
 
 afterEach(() => setLang('zh'));
 const brief = d => d.sets.map(s => `${s.warm ? 'W' : ''}${s.w}x${s.r}${s.rMax !== s.r ? '-' + s.rMax : ''}`);
@@ -83,14 +83,6 @@ test('真实计划：除了超级组，每个动作都读得出次数', {skip: !
     if (/超级组/.test(ex.name) || /热身/.test(ex.name) && /组 @/.test(ex.target)) continue;
     assert.ok(setDefaults(ex).sets.every(s => s.r != null), `${ex.id}: ${ex.target}`);
   }
-});
-
-test('+/− 每次：器械和绳索 2.5 磅，杠铃 / 史密斯 5 磅，级别 1', () => {
-  assert.equal(adjustStep('lb', undefined), 2.5);
-  assert.equal(adjustStep('lb', 'cable'), 2.5);
-  assert.equal(adjustStep('lb', 'barbell'), 5);
-  assert.equal(adjustStep('lb', 'smith'), 5);
-  assert.equal(adjustStep('level'), 1);
 });
 
 test('备注写进这个动作第一组的 note', () => {
