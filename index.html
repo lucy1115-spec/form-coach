@@ -1878,7 +1878,7 @@ function rawEx(id){for(const d of (P.plan?P.plan.days:[])){const e=d.exercises.f
 /* 今天换过的动作（fm.session.swap[动作 id] = {name, target, en}）用替代动作；其他照计划 */
 function eff(ex){const sw=ex&&(ses().swap||{})[ex.id];return sw?swapExercise(ex,sw):ex}
 function findEx(id){const e=rawEx(id);return e?eff(e):null}
-function rerenderLog(id){const el=document.querySelector(`[data-log="${CSS.escape(id)}"]`),ex=findEx(id);if(el&&ex){el.outerHTML=logBlock(ex,P.plan);/* 组数做满后，"下一个"变成主按钮 */const nb=document.querySelector(`#ex-${CSS.escape(id)} [data-act="next"]`);if(nb)nb.classList.toggle("primary",(ses().sets[id]||[]).length>=setDefaults(ex).sets.length)}}
+function rerenderLog(id){const el=document.querySelector(`[data-log="${CSS.escape(id)}"]`),ex=findEx(id);if(el&&ex){el.outerHTML=logBlock(ex,P.plan);/* 组数做满后，"下一个"变成主按钮 */const nb=document.querySelector(`#ex-${CSS.escape(id)} [data-act="next"]`);if(nb)nb.classList.toggle("primary",(ses().sets[id]||[]).length>=setDefaults(ex).sets.length);/* 底部"结束训练 · 已做 N 组"跟着变 */const eb=document.querySelector('.endbtn'),n=nSets(ses());if(eb){eb.classList.toggle('idle',!n);eb.textContent=n?t('end.btnN',{n}):t('end.btn')}}}
 $('planBody').addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const act=b.dataset.act,id=b.dataset.ex,ex=id&&findEx(id);
   if(act==='end'){openEnd();return}

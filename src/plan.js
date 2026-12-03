@@ -191,7 +191,7 @@ export function adjustStep(unit, kind) {
 export const restSeconds = ex => (ex && ex.load && (ex.load.kind === 'barbell' || ex.load.kind === 'smith') ? 120 : 75);
 
 /* 下次建议（双重进阶）。done = 这次记的组 [{warm, drop, w, r, feel}]，plan = setDefaults 的结果。
-   递减组（drop，12/3 臀推机：100 磅做完卸到 70 磅接着做）和热身一样不算进加重判断。
+   递减组（drop：一组做完卸片马上接着做）和热身一样不算进加重判断。
    - 组数没做完、有一组"做不完"、或次数没到下限 → 保持
    - 正式组都做到上限、感受都是轻松或刚好 → 加重（级别：试更难一级）；计划写了不加重 → 保持
    - 其他 → 保持重量，争取多做 1 次 */

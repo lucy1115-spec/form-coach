@@ -114,7 +114,7 @@ test('计划更新卡片：目标逐条写，"上次"只说几个，动作说明
 });
 
 test('递减组：log 里的 drop 保留；不算进加重判断；CSV note 写递减', () => {
-  const ex = {id: 'gd', name: '臀推机', target: 'x', log: {unit: 'lb', sets: [{w: 50, r: 10, warm: true}, {w: 100, r: 12}, {w: 100, r: 12, rMax: 15}, {w: 70, r: 8, rMax: 12, drop: true}]}};
+  const ex = {id: 'gd', name: '动作', target: 'x', log: {unit: 'lb', sets: [{w: 50, r: 10, warm: true}, {w: 100, r: 12}, {w: 100, r: 12, rMax: 15}, {w: 70, r: 8, rMax: 12, drop: true}]}};
   const d = setDefaults(ex);
   assert.equal(d.sets[3].drop, true);
   assert.equal(d.sets[1].drop, undefined);
