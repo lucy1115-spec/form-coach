@@ -204,6 +204,7 @@ const ZH = {
   'today.pms': v => `经前一周（周期第 ${v.day} 天）`, 'today.pmsTip': '每组留 2–3 次余力，感觉重就保持上次的重量，不做 HIIT 和冲刺',
   'today.periodTip': '痛经或腰酸就减量，不做冲刺', 'today.follTip': '卵泡期状态好，可以试着加重',
   'today.pill.pms': '经前一周',
+  'wk.ouraOld': v => `App 里的 Oura 只到 ${v.date}，今天的请读 Drive「Form Coach 记录/Oura 最近7天.md」。`,
   'ask.cycle': v => `周期：第 ${v.day} 天，${v.phase}（下次预计 ${v.next}）。`,
   'today.hi.morning': '早上好', 'today.hi.afternoon': '下午好', 'today.hi.evening': '晚上好',
   'today.level.go': '今天照常练', 'today.level.light': '今天减量练', 'today.level.rest': '今天休息',
@@ -281,7 +282,7 @@ const ZH = {
   'next.hold': v => `保持 ${v.w}，先把每组都做完整`, 'next.keep': v => `保持 ${v.w}（计划里不加重）`,
   'next.keepPms': v => `都做满了，但在经前一周：先保持 ${v.w}，经期后再加`,
   'next.up': v => `都做满而且不吃力：可以加到 ${v.w}`, 'next.upNoW': '都做满而且不吃力：可以加一点重量', 'next.levelUp': '都做满而且不吃力：可以试更难一级',
-  'next.reps': v => `保持 ${v.w}，争取每组多做 1 次`,
+  'next.reps': v => (v.w ? `保持 ${v.w}，争取每组多做 1 次` : '争取每组多做 1 次'),
   'more.tools': '更多工具', 'more.back': '回到今天',
   'list.sep': '、',
 };
@@ -468,6 +469,7 @@ const EN = {
   'today.pms': v => `Pre-period week (cycle day ${v.day})`, 'today.pmsTip': 'Leave 2–3 reps in reserve, keep last weights if it feels heavy, no HIIT or sprints',
   'today.periodTip': 'If you have cramps or back pain, go lighter and skip sprints', 'today.follTip': 'Follicular phase and feeling good — a good time to try adding weight',
   'today.pill.pms': 'Pre-period week',
+  'wk.ouraOld': v => `The Oura data in the app only goes to ${v.date}; read today's from Drive "Form Coach 记录/Oura 最近7天.md".`,
   'ask.cycle': v => `Cycle: day ${v.day}, ${v.phase} (next expected ${v.next}).`,
   'today.hi.morning': 'Good morning', 'today.hi.afternoon': 'Good afternoon', 'today.hi.evening': 'Good evening',
   'today.level.go': 'Train as planned today', 'today.level.light': 'Go lighter today', 'today.level.rest': 'Rest today',
@@ -545,7 +547,7 @@ const EN = {
   'next.hold': v => `Stay at ${v.w} and finish every set`, 'next.keep': v => `Stay at ${v.w} (the plan says no increase)`,
   'next.keepPms': v => `All reps done, but it's your pre-period week: stay at ${v.w} and add after your period`,
   'next.up': v => `All reps done, not hard: go to ${v.w}`, 'next.upNoW': 'All reps done, not hard: add a little weight', 'next.levelUp': 'All reps done, not hard: try one level harder',
-  'next.reps': v => `Stay at ${v.w} and aim for 1 more rep per set`,
+  'next.reps': v => (v.w ? `Stay at ${v.w} and aim for 1 more rep per set` : 'Aim for 1 more rep per set'),
   'more.tools': 'More tools', 'more.back': 'Back to Today',
   'list.sep': ', ',
 };

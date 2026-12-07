@@ -45,7 +45,9 @@ export function workoutPrompt({date, dayName, exercises, start, end, day, cycle}
   const lines = [t('wk.intro', {date, day: dayName || '—'})];
   if (start && end) lines.push(t('wk.time', {start: hm(start), end: hm(end)}));
   for (const x of exercises) lines.push(`- ${x.name}：${x.line}${x.note ? t('wk.note', {note: x.note.replace(/[\r\n]+/g, ' ')}) : ''}${x.next ? t('wk.next', {next: x.next}) : ''}`);
-  if (day) lines.push(t('ask.oura', {date: day.date, r: day.readiness ?? '—', sleep: fmtSleep(day.total_sleep_min), deep: day.deep_min ?? '—', hrv: day.avg_hrv ?? '—', hr: day.lowest_hr ?? '—',
+  // 12/7：手机几天没读 Oura 时会把旧的一天当今天发出去；不是今天的就说明，让 Chat 自己去读
+  if (day && day.date !== date) lines.push(t('wk.ouraOld', {date: day.date}));
+  else if (day) lines.push(t('ask.oura', {date: day.date, r: day.readiness ?? '—', sleep: fmtSleep(day.total_sleep_min), deep: day.deep_min ?? '—', hrv: day.avg_hrv ?? '—', hr: day.lowest_hr ?? '—',
     temp: day.temp_deviation == null ? '—' : (day.temp_deviation > 0 ? '+' : '') + day.temp_deviation}));
   if (cycle) lines.push(t('ask.cycle', {day: cycle.day, phase: t('cycle.phase.' + cycle.phase), next: cycle.nextStart.slice(5).replace('-', '/')}));
   lines.push(start && end ? t('wk.health', {start: hm(start), end: hm(end)}) : t('wk.healthAny'));

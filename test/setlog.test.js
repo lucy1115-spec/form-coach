@@ -123,3 +123,12 @@ test('计划里写了 step 就按它加重', () => {
   assert.equal(suggestNext(ex, done).w, 60);
   assert.equal(suggestNext({target: '3 × 10 @ 50 磅'}, done).w, 55);
 });
+
+test('12/7：经期后 / 换成 后面的组不算今天的；"不加"就保持；没有重量时建议不留空', () => {
+  assert.equal(parseTarget('3 × 12 @ 40 磅，慢放。经前一周先稳住；经期后试 3 × 12 @ 45–50 磅').sets.length, 3);
+  assert.equal(parseTarget('3 × 12 @ 20–25 磅；可以换成另一个动作 2 × 10 @ 15 磅，两个动作二选一').sets.length, 3);
+  const ex = {target: '2 × 12 @ 10 磅，不加；经期结束后再加到 15 磅'};
+  assert.equal(suggestNext(ex, [{w: 10, r: 12, feel: 'ok'}, {w: 10, r: 12, feel: 'ok'}]).kind, 'keep');
+  const fp = suggestNext({target: '2 × 20–25'}, [{w: null, r: 20, feel: 'easy'}, {w: null, r: 20, feel: 'easy'}]);
+  assert.ok(!/保持 ，/.test(fp.text), fp.text);
+});

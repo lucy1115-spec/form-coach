@@ -52,3 +52,10 @@ test('练完发给 Claude：每个动作、训练时间、Oura、请读 Apple He
   assert.match(s, /准备度 70/);
   assert.match(s, /Apple Health/);
 });
+
+test('12/7：App 里的 Oura 不是今天的，不当今天发，说明到哪天', async () => {
+  const {workoutPrompt} = await import('../src/today.js');
+  const s = workoutPrompt({date: '2026-12-07', dayName: '下肢', exercises: [], day: {date: '2026-12-03', readiness: 83}});
+  assert.ok(!/准备度 83/.test(s));
+  assert.match(s, /只到 2026-12-03/);
+});

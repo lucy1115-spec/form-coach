@@ -133,7 +133,8 @@ export const feelById = id => FEELS.find(f => f.id === id) || null;
 
 const num = s => (s == null || s === '' ? null : Number(s));
 // "轻松就加到…""做到 3 × 15 再…"这类是条件，不是今天要做的组
-const CONDITIONAL = /轻松|做到|再加|再用|再回到|后加到|就最后|if easy|once/i;
+// 12/7："经期后…""可以换成…"后面写的组也不是今天的（原来会被算成多出来的组）
+const CONDITIONAL = /轻松|做到|再加|再用|再回到|后加到|就最后|经期后|经期结束后|换成|二选一|if easy|once/i;
 
 /* 从计划目标文字（中文）读出今天每一组：[{warm, w, r, rMax}]，unit 是 'lb' 或 'level'。
    认得：3 × 10–12 @ 25–30 磅、热身 1 × 15、热身 20 磅、12 @ 7 级、2 组 @ 3–5 磅。重量是范围时取小的。
@@ -142,7 +143,7 @@ export function parseTarget(text) {
   const s = String(text || '');
   const unit = /级/.test(s) ? 'level' : 'lb';
   const sets = [];
-  for (const seg of s.split(/[；;，,、]/)) {
+  for (const seg of s.split(/[；;，,、。]/)) {
     if (CONDITIONAL.test(seg)) continue;
     const warm = /热身/.test(seg);
     let m = seg.match(/(\d+)\s*×\s*(\d+)(?:\s*[–-]\s*(\d+))?(?:\s*@\s*(\d+(?:\.\d+)?)(?:\s*[–-]\s*\d+(?:\.\d+)?)?)?/);
@@ -205,7 +206,7 @@ export function suggestNext(ex, done, plan = setDefaults(ex), {noIncrease = fals
   const allTop = work.every((x, i) => tg(i).rMax != null && x.r >= tg(i).rMax);
   const allOk = work.every(x => x.feel === 'easy' || x.feel === 'ok');
   if (allTop && allOk) {
-    if (/不加重|不再加重|不追重量|不变|就停/.test(String(ex && ex.target))) return {kind: 'keep', text: t('next.keep', {w: held})};
+    if (/不加(?!到)|不再加重|不追重量|不变|就停/.test(String(ex && ex.target))) return {kind: 'keep', text: t('next.keep', {w: held})};
     // 经前一周（「吃练计划」的规则）：感觉轻松也先不加重
     if (noIncrease) return {kind: 'keep', text: t('next.keepPms', {w: held})};
     if (unit === 'level') return {kind: 'up', text: t('next.levelUp')};
