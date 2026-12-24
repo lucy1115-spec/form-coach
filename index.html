@@ -801,7 +801,7 @@ import {PoseLandmarker,FilesetResolver} from "https://cdn.jsdelivr.net/npm/@medi
 import {SIDES,METRICS,mname,Tracker,RepCounter,analyzeReference,compareRep,fmtVal,median,summarizeSet,formNote,trainingLogRow,TRAINING_LOG_HEADER} from "./src/engine.js";
 import {PRESETS} from "./src/presets.js";
 import {reviewSet} from "./src/ai.js";
-import {loadLines,platesPerSide,exerciseSpeech,defaultDayId,allVideoIds,matchVideoId,validatePlan,trimForTime,swapExercise,dayTitle,dayTab,recordWorkout,pickDay,FEELS,feelById,setDefaults,suggestNext,sessionRows,restSeconds,planUpdLines} from "./src/plan.js";
+import {loadLines,platesPerSide,exerciseSpeech,defaultDayId,allVideoIds,matchVideoId,validatePlan,trimForTime,swapExercise,dayTitle,dayTab,recordWorkout,pickDay,FEELS,feelById,setDefaults,suggestNext,nextText,sessionRows,restSeconds,planUpdLines} from "./src/plan.js";
 import {t,setLang,getLang,isEn,loc} from "./src/i18n.js";
 import {CLIENT_ID,SCOPE,DRIVE_FOLDER,OURA_FILE,PLAN_UPD_FILE,tokenValid,tokenFrom,ensureFolder,uploadCsv,findFile,createJson,readJson} from "./src/drive.js";
 import {pickToday,recommend,workoutPrompt,fmtSleep,weekStrength} from "./src/today.js";
@@ -1877,7 +1877,9 @@ function logBlock(ex,plan){
   const askFeel=ed<0&&last&&!last.feel;
   const feel=askFeel?`<div class="feel"><p class="q">${t('log.feelQ')}</p><div class="opts">${FEELS.map(f=>`<button data-act="feel" data-feel="${f.id}" data-ex="${esc(ex.id)}"><span>${f.emoji}</span>${t('feel.'+f.id)}</button>`).join('')}</div></div>`:'';
   const prev=store.get('exLast.'+ex.id,null);
-  const prevLine=prev&&prev.date!==today()&&prev.next?`<p class="lg-prev">${esc(t('plan.last',{text:`${prev.date.slice(5).replace('-','/')} · ${prev.next}`}))}</p>`:'';
+  // 12/24：按现在的语言重新生成（旧记录没有 msg，就用当时记的组重算）
+  const prevTxt=prev&&(prev.msg?nextText(prev.msg):(prev.sets&&(suggestNext(ex,prev.sets)||{}).text)||prev.next);
+  const prevLine=prev&&prev.date!==today()&&prevTxt?`<p class="lg-prev">${esc(t('plan.last',{text:`${prev.date.slice(5).replace('-','/')} · ${prevTxt}`}))}</p>`:'';
   return `<div class="ex-log" data-log="${esc(ex.id)}">
     <div class="lg-h"><span class="k">${t('log.title')}</span><span class="prog">${t('log.progress',{done:done.length,total})}</span></div>
     ${!done.length&&d.warm.length?`<p class="lg-warm">${esc(t('log.warmFirst',{s:d.warm.map(x=>`${x.w!=null?wTxt(u,x.w)+' × ':''}${fmtN(x.r)}`).join(' · ')}))}</p>`:''}${prevLine}${rows?`<ol class="lg-rows">${rows}</ol>`:''}${canEdit&&ed<0?`<p class="lg-hint">${t('log.tapEdit')}</p>`:''}${feel}
@@ -1996,7 +1998,7 @@ function exSummary(s){
   const out=[];
   for(const [id,sets] of Object.entries(s.sets||{})){const ex=findEx(id);if(!ex||!sets.length)continue;const u=setDefaults(ex).unit;
     const nx=suggestNext(ex,sets,undefined,{noIncrease:(cycleNow()||{}).phase==='pms'});
-    out.push({id,ex,sets,note:((s.notes||{})[id]||'').trim(),next:nx&&nx.text,line:sets.map(x=>`${x.warm?t('log.warmTag')+' ':''}${x.drop?t('log.dropTag')+' ':''}${wTxt(u,x.w)} × ${fmtN(x.r)}${x.feel?' '+feelById(x.feel).emoji:''}`).join(' · ')})}
+    out.push({id,ex,sets,note:((s.notes||{})[id]||'').trim(),next:nx&&nx.text,msg:nx&&nx.msg,line:sets.map(x=>`${x.warm?t('log.warmTag')+' ':''}${x.drop?t('log.dropTag')+' ':''}${wTxt(u,x.w)} × ${fmtN(x.r)}${x.feel?' '+feelById(x.feel).emoji:''}`).join(' · ')})}
   return out;
 }
 function openEnd(){
@@ -2026,7 +2028,7 @@ function openEnd(){
       else setStatus($('endStatus'),t('end.cancel'),'err');
       return}
     const now=ses();for(const a of Object.values(now.sets))for(const x of a)x.saved=true;store.set('session',now);
-    for(const x of exSummary(now))if(!x.ex.swapped)store.set('exLast.'+x.id,{date:now.date,next:x.next,sets:x.sets.map(({w,r,warm,drop,feel})=>({w,r,warm,drop,feel}))});
+    for(const x of exSummary(now))if(!x.ex.swapped)store.set('exLast.'+x.id,{date:now.date,next:x.next,msg:x.msg,sets:x.sets.map(({w,r,warm,drop,feel})=>({w,r,warm,drop,feel}))});
     setStatus($('endStatus'),res.how==='drive'?t('end.savedDrive',{folder:DRIVE_FOLDER}):res.how==='share'?t('end.saved'):t('end.downloaded'),'ok');sv.remove();
   };
 }

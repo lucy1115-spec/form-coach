@@ -197,23 +197,30 @@ export function suggestNext(ex, done, plan = setDefaults(ex), {noIncrease = fals
   const tg = i => tgt[Math.min(i, tgt.length - 1)] || {};
   const ws = work.map(x => x.w).filter(x => x != null), wTop = ws.length ? Math.max(...ws) : null;
   const unit = plan.unit, step = (ex && ex.step) || weightStep(unit, wTop, ex && ex.load && ex.load.kind); // 12/3：每台机器档位不一样，计划里可以给动作写 step
-  const fmt = v => (v == null ? '' : unit === 'level' ? t('log.level', {n: v}) : t('log.lb', {n: v}));
   // 辅助级别每组可能不同（7 级、6 级、6 级）：保持时按顺序列出用过的级别
-  const held = unit === 'level' && new Set(ws).size > 1 ? [...new Set(ws)].map(fmt).join(' / ') : fmt(wTop);
+  const held = unit === 'level' && new Set(ws).size > 1 ? [...new Set(ws)] : wTop == null ? [] : [wTop];
+  // 12/24：除了 text，还返回 msg（文字的 key 和数字），存下来的建议换语言时按 msg 重新生成，不留着旧语言的句子
+  const out = (kind, key, w = held, extra = {}) => { const msg = {key, w, unit}; return {kind, ...extra, msg, text: nextText(msg)}; };
   // 计划的组没做完，不加重
-  if (work.length < tgt.length) return {kind: 'hold', text: t('next.hold', {w: held})};
-  if (work.some(x => x.feel === 'fail') || work.some((x, i) => tg(i).r != null && x.r < tg(i).r)) return {kind: 'hold', text: t('next.hold', {w: held})};
+  if (work.length < tgt.length) return out('hold', 'next.hold');
+  if (work.some(x => x.feel === 'fail') || work.some((x, i) => tg(i).r != null && x.r < tg(i).r)) return out('hold', 'next.hold');
   const allTop = work.every((x, i) => tg(i).rMax != null && x.r >= tg(i).rMax);
   const allOk = work.every(x => x.feel === 'easy' || x.feel === 'ok');
   if (allTop && allOk) {
-    if (/不加(?!到)|不再加重|不追重量|不变|就停/.test(String(ex && ex.target))) return {kind: 'keep', text: t('next.keep', {w: held})};
+    if (/不加(?!到)|不再加重|不追重量|不变|就停/.test(String(ex && ex.target))) return out('keep', 'next.keep');
     // 经前一周（「吃练计划」的规则）：感觉轻松也先不加重
-    if (noIncrease) return {kind: 'keep', text: t('next.keepPms', {w: held})};
-    if (unit === 'level') return {kind: 'up', text: t('next.levelUp')};
-    if (wTop == null) return {kind: 'up', text: t('next.upNoW')};
-    return {kind: 'up', w: wTop + step, text: t('next.up', {w: fmt(wTop + step)})};
+    if (noIncrease) return out('keep', 'next.keepPms');
+    if (unit === 'level') return out('up', 'next.levelUp', []);
+    if (wTop == null) return out('up', 'next.upNoW', []);
+    return out('up', 'next.up', [wTop + step], {w: wTop + step});
   }
-  return {kind: 'reps', text: t('next.reps', {w: held})};
+  return out('reps', 'next.reps');
+}
+
+/* 下次建议的文字，按现在的界面语言生成 */
+export function nextText({key, w = [], unit} = {}) {
+  const f = v => (unit === 'level' ? t('log.level', {n: v}) : t('log.lb', {n: v}));
+  return t(key, {w: w.map(f).join(' / ')});
 }
 
 /* 训练记录的行（和 data/training_log.csv 同一套列）：每组一行，sets=1。

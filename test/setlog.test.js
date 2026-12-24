@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {setLang} from '../src/i18n.js';
-import {parseTarget, setDefaults, suggestNext, sessionRows, weightStep, restSeconds, FEELS} from '../src/plan.js';
+import {parseTarget, setDefaults, suggestNext, nextText, sessionRows, weightStep, restSeconds, FEELS} from '../src/plan.js';
 
 afterEach(() => setLang('zh'));
 const brief = d => d.sets.map(s => `${s.warm ? 'W' : ''}${s.w}x${s.r}${s.rMax !== s.r ? '-' + s.rMax : ''}`);
@@ -131,4 +131,12 @@ test('12/7：经期后 / 换成 后面的组不算今天的；"不加"就保持�
   assert.equal(suggestNext(ex, [{w: 10, r: 12, feel: 'ok'}, {w: 10, r: 12, feel: 'ok'}]).kind, 'keep');
   const fp = suggestNext({target: '2 × 20–25'}, [{w: null, r: 20, feel: 'easy'}, {w: null, r: 20, feel: 'easy'}]);
   assert.ok(!/保持 ，/.test(fp.text), fp.text);
+});
+
+test('存下来的建议换语言后按现在的语言显示', () => {
+  setLang('en');
+  const n = suggestNext({target: '3 × 10–12 @ 50 磅'}, [1, 2, 3].map(() => ({w: 50, r: 11, feel: 'hard'})));
+  assert.match(n.text, /^Stay at 50 lb/);
+  setLang('zh');
+  assert.equal(nextText(JSON.parse(JSON.stringify(n.msg))), '保持 50 磅，争取每组多做 1 次');
 });
